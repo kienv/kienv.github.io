@@ -1,0 +1,14 @@
+import { createApp } from 'vue';
+import { createPinia } from 'pinia';
+import { migrateLegacyData } from '@/migrations/legacyStorage';
+import App from './App.vue';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/glass.css';
+
+// Run one-time non-destructive migration of legacy localStorage keys before initializing stores
+migrateLegacyData();
+
+const app = createApp(App);
+app.use(createPinia());
+app.mount('#app');

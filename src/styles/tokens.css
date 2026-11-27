@@ -1,0 +1,396 @@
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../assets/fonts/dm-sans-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/instrument-serif-regular-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/instrument-serif-italic-latin.woff2') format('woff2');
+}
+
+:root {
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+
+  --accent: #ffb26b;
+  --accent-ink: #14122b;
+  --ridge-far: #7c4a86;
+  --ridge-mid: #4f356f;
+  --ridge-near: #2c2250;
+  --ridge-front: #151230;
+  --mist: rgba(255, 150, 120, 0.2);
+
+  --glass-bg: rgba(12, 14, 30, 0.42);
+  --glass-border: rgba(255, 255, 255, 0.2);
+  --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+
+/* Shared animations matching the design prototype */
+.rise {
+  animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.rise2 {
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.dockin {
+  animation: dockIn 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.5s backwards;
+}
+
+.pop {
+  animation: pop 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+
+.blink {
+  animation: blink 2s steps(1) infinite;
+}
+
+.orb-breathe {
+  animation: breathe 7s ease-in-out infinite;
+}
+
+.shoot {
+  position: absolute;
+  width: 140px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0), #fff);
+  opacity: 0;
+  animation: shoot 9s linear infinite;
+}
+
+.cloud {
+  position: absolute;
+  animation: drift 120s linear infinite;
+}
+
+.fly {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff3b0;
+  box-shadow: 0 0 10px 3px rgba(255, 235, 150, 0.8);
+  animation: floaty 9s ease-in-out infinite;
+}
+
+@media (max-width: 640px) {
+  .shoot {
+    width: 110px;
+    animation-name: shoot-sm;
+  }
+  .cloud {
+    animation-name: drift-sm;
+  }
+  .fly {
+    animation-name: floaty-sm;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dockIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes tick0 {
+  from {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tick1 {
+  from {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade0 {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes fade1 {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes shoot {
+  0% {
+    transform: translate(0, 0) rotate(-24deg);
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  7% {
+    transform: translate(-420px, 190px) rotate(-24deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-420px, 190px) rotate(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes shoot-sm {
+  0% {
+    transform: translate(0, 0) rotate(-24deg);
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  7% {
+    transform: translate(-320px, 145px) rotate(-24deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-320px, 145px) rotate(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes drift {
+  from {
+    left: -24%;
+  }
+  to {
+    left: 104%;
+  }
+}
+
+@keyframes drift-sm {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 110%;
+  }
+}
+
+@keyframes floaty {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(26px, -38px);
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-18px, -76px);
+    opacity: 0;
+  }
+}
+
+@keyframes floaty-sm {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(18px, -30px);
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-14px, -60px);
+    opacity: 0;
+  }
+}
+
+@keyframes burst0 {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  55% { transform: translate(-80px, -120px) rotate(260deg); opacity: 1; }
+  100% { transform: translate(-100px, 20px) rotate(520deg); opacity: 0; }
+}
+@keyframes burst1 {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  55% { transform: translate(-45px, -150px) rotate(-240deg); opacity: 1; }
+  100% { transform: translate(-56px, 30px) rotate(-500deg); opacity: 0; }
+}
+@keyframes burst2 {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  55% { transform: translate(0, -165px) rotate(300deg); opacity: 1; }
+  100% { transform: translate(4px, 40px) rotate(560deg); opacity: 0; }
+}
+@keyframes burst3 {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  55% { transform: translate(45px, -150px) rotate(-280deg); opacity: 1; }
+  100% { transform: translate(56px, 30px) rotate(-540deg); opacity: 0; }
+}
+@keyframes burst4 {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  55% { transform: translate(85px, -120px) rotate(240deg); opacity: 1; }
+  100% { transform: translate(106px, 20px) rotate(500deg); opacity: 0; }
+}
+@keyframes burst5 {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  55% { transform: translate(120px, -70px) rotate(-220deg); opacity: 1; }
+  100% { transform: translate(150px, 50px) rotate(-480deg); opacity: 0; }
+}
+@keyframes burst6 {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  55% { transform: translate(-120px, -70px) rotate(220deg); opacity: 1; }
+  100% { transform: translate(-150px, 50px) rotate(480deg); opacity: 0; }
+}
+@keyframes burst7 {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  55% { transform: translate(20px, -135px) rotate(330deg); opacity: 1; }
+  100% { transform: translate(26px, 45px) rotate(600deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fly,
+  .blink,
+  .shoot,
+  .cloud,
+  .orb-breathe,
+  .rise,
+  .rise2,
+  .dockin,
+  .pop,
+  .lift,
+  .dockbtn,
+  .confetti-piece,
+  .clock-mm,
+  .quote-fade {
+    animation: none !important;
+    transition: none !important;
+  }
+  .shoot {
+    opacity: 0 !important;
+  }
+  .parx,
+  .breath,
+  .scene-layer,
+  .accent-transition {
+    transition: none !important;
+  }
+}
+
+[data-reduced-motion='true'] .fly,
+[data-reduced-motion='true'] .blink,
+[data-reduced-motion='true'] .shoot,
+[data-reduced-motion='true'] .cloud,
+[data-reduced-motion='true'] .orb-breathe,
+[data-reduced-motion='true'] .rise,
+[data-reduced-motion='true'] .rise2,
+[data-reduced-motion='true'] .dockin,
+[data-reduced-motion='true'] .pop,
+[data-reduced-motion='true'] .lift,
+[data-reduced-motion='true'] .dockbtn,
+[data-reduced-motion='true'] .confetti-piece,
+[data-reduced-motion='true'] .clock-mm,
+[data-reduced-motion='true'] .quote-fade {
+  animation: none !important;
+  transition: none !important;
+}
+
+[data-reduced-motion='true'] .shoot {
+  opacity: 0 !important;
+}
+
+[data-reduced-motion='true'] .parx,
+[data-reduced-motion='true'] .breath,
+[data-reduced-motion='true'] .scene-layer,
+[data-reduced-motion='true'] .accent-transition {
+  transition: none !important;
+}
