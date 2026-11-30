@@ -4,6 +4,7 @@ dist/
 recovered/
 .env
 .env.*
+!.env.example
 .DS_Store
 coverage/
 *.tsbuildinfo

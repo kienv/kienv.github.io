@@ -7,10 +7,8 @@
       @click="$emit('toggle-format')"
     >
       <span class="clock-digits">
-        {{ parts.hh }}<span class="blink">:</span><span
-          class="clock-mm"
-          :style="{ animation: tickAnim }"
-        >{{ parts.mm }}</span>
+        {{ parts.hh }}<span class="blink">:</span
+        ><span class="clock-mm" :style="{ animation: tickAnim }">{{ parts.mm }}</span>
       </span>
       <span v-if="parts.ampm" class="clock-ampm">{{ parts.ampm }}</span>
     </button>
@@ -108,17 +106,17 @@ const tickAnim = computed(() => {
     gap: 8px;
   }
   .clock-btn {
-    gap: 10px;
+    gap: clamp(4px, 2vw, 10px);
     text-shadow: 0 6px 40px rgba(0, 0, 0, 0.28);
   }
   .clock-digits {
-    font-size: clamp(96px, 28vw, 124px);
+    font-size: clamp(72px, 24vw, 112px);
   }
   .clock-ampm {
-    font-size: 28px;
+    font-size: clamp(20px, 7vw, 28px);
   }
   .seconds-track {
-    width: 240px;
+    width: min(240px, 100%);
   }
 }
 </style>

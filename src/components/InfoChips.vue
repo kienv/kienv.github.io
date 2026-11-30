@@ -9,7 +9,7 @@
           class="glass press lift chip-weather"
           :aria-label="
             weather.hasLocation
-              ? `Switch temperature unit between Celsius and Fahrenheit (currently ${unit})`
+              ? `Weather ${weather.chipLabel(unit)}. Switch temperature unit between Celsius and Fahrenheit (currently ${unit})`
               : 'Configure weather city'
           "
           @click="handleWeatherClick"
@@ -315,6 +315,13 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.chip-weather span {
+  max-width: min(52vw, 360px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chip-location-btn {

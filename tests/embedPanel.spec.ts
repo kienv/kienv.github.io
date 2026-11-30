@@ -70,4 +70,52 @@ describe('EmbedPanel visibility & sandboxing', () => {
     expect(alerts[0].text()).toContain('name');
     expect(alerts[1].text()).toContain('HTML');
   });
+
+  it('accepts a YouTube URL and stores a validated privacy-enhanced embed', async () => {
+    const wrapper = mount(SidePanel, {
+      props: {
+        activePanel: 'embed',
+        now: new Date(),
+        accent: '#ffb26b',
+        reducedMotion: false,
+      },
+    });
+
+    await wrapper.find('.embed-empty button').trigger('click');
+    await wrapper.find('#embed-name-input').setValue('Focus video');
+    await wrapper.find('#embed-type-input').setValue('youtube');
+    await wrapper.find('#youtube-input').setValue('https://youtu.be/abcdefghijk?t=42');
+    await wrapper.find('form.embed-form').trigger('submit.prevent');
+
+    const item = useEmbedsStore().state.items[0];
+    expect(item.type).toBe('youtube');
+    expect(item.youtubeId).toBe('abcdefghijk');
+    expect(item.html).toContain('https://www.youtube-nocookie.com/embed/abcdefghijk');
+    expect(item.html).not.toContain('t=42');
+    const frame = wrapper.find('.embed-iframe');
+    expect(frame.attributes('src')).toBe('https://www.youtube-nocookie.com/embed/abcdefghijk');
+    expect(frame.attributes('srcdoc')).toBeUndefined();
+    expect(frame.attributes('sandbox')).toContain('allow-same-origin');
+    expect(frame.attributes('referrerpolicy')).toBe('strict-origin-when-cross-origin');
+  });
+
+  it('rejects non-YouTube URLs in the YouTube form', async () => {
+    const wrapper = mount(SidePanel, {
+      props: {
+        activePanel: 'embed',
+        now: new Date(),
+        accent: '#ffb26b',
+        reducedMotion: false,
+      },
+    });
+
+    await wrapper.find('.embed-empty button').trigger('click');
+    await wrapper.find('#embed-name-input').setValue('Not a video');
+    await wrapper.find('#embed-type-input').setValue('youtube');
+    await wrapper.find('#youtube-input').setValue('https://example.com/abcdefghijk');
+    await wrapper.find('form.embed-form').trigger('submit.prevent');
+
+    expect(useEmbedsStore().state.items).toHaveLength(0);
+    expect(wrapper.find('[role="alert"]').text()).toContain('valid YouTube URL');
+  });
 });

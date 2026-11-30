@@ -71,13 +71,10 @@ const panelAriaLabel = computed(() => {
 
 @media (max-width: 900px) {
   .side-panel {
-    position: fixed;
-    left: 20px;
-    right: 20px;
-    bottom: 92px;
-    z-index: 20;
-    max-height: 60vh;
-    overflow-y: auto;
+    position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
     border-radius: 22px;
     padding: 16px 18px;
   }

@@ -27,14 +27,21 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useSearchStore } from '@/stores/search';
 import type { SearchEngine } from '@/types/onboard';
 
 const props = defineProps<{
   engine: SearchEngine;
 }>();
 
-const query = ref('');
+const search = useSearchStore();
+const query = computed({
+  get: () => search.state.query,
+  set: (value: string) => {
+    search.state.query = value;
+  },
+});
 const inputRef = ref<HTMLInputElement | null>(null);
 
 const ENGINE_URLS: Record<SearchEngine, string> = {

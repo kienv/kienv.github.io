@@ -9,11 +9,18 @@ export const STORAGE_KEYS = {
   embeds: 'onboard:v2:embeds',
   quotes: 'onboard:v2:quotes',
   weather: 'onboard:v2:weather',
+  search: 'onboard:v2:search',
   weatherCache: 'onboard:v2:weather-cache',
   bgCache: 'onboard:v2:bg-cache',
 } as const;
 
-export const LEGACY_KEYS = ['appData', 'goalData', 'gsearchData', 'cembedData', 'noteData'] as const;
+export const LEGACY_KEYS = [
+  'appData',
+  'goalData',
+  'gsearchData',
+  'cembedData',
+  'noteData',
+] as const;
 
 export function padIsoDate(raw: string): string {
   if (!raw || typeof raw !== 'string') return '';
@@ -157,7 +164,25 @@ export function migrateLegacyData(storage: Storage = window.localStorage): Migra
     }
   }
 
-  // 4. cembedData -> embeds
+  // 4. gsearchData -> search query
+  const rawSearch = storage.getItem('gsearchData');
+  if (rawSearch && !storage.getItem(STORAGE_KEYS.search)) {
+    try {
+      const oldSearch = JSON.parse(rawSearch) as { gsearch?: unknown };
+      storage.setItem(
+        STORAGE_KEYS.search,
+        JSON.stringify({
+          version: 2,
+          data: { query: typeof oldSearch.gsearch === 'string' ? oldSearch.gsearch : '' },
+        }),
+      );
+      migratedKeys.push('gsearchData');
+    } catch {
+      // Ignore malformed legacy entry
+    }
+  }
+
+  // 5. cembedData -> embeds
   const rawEmbed = storage.getItem('cembedData');
   if (rawEmbed && !storage.getItem(STORAGE_KEYS.embeds)) {
     try {
@@ -169,7 +194,12 @@ export function migrateLegacyData(storage: Storage = window.localStorage): Migra
         ? oldEmbed.cembed.map((item, i) => ({
             id: makeId('legacy-embed', i),
             name: typeof item.name === 'string' ? item.name : `Embed ${i + 1}`,
-            html: typeof item.html === 'string' ? item.html : typeof item.data === 'string' ? item.data : '',
+            html:
+              typeof item.html === 'string'
+                ? item.html
+                : typeof item.data === 'string'
+                  ? item.data
+                  : '',
             keepRunning: Boolean(item.keepRunning),
           }))
         : [];
@@ -210,6 +240,7 @@ const EXPORTABLE_KEYS = [
   STORAGE_KEYS.embeds,
   STORAGE_KEYS.quotes,
   STORAGE_KEYS.weather,
+  STORAGE_KEYS.search,
 ];
 
 export function exportAllData(storage: Storage = window.localStorage): OnboardExportBundle {

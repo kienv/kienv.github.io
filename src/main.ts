@@ -12,3 +12,12 @@ migrateLegacyData();
 const app = createApp(App);
 app.use(createPinia());
 app.mount('#app');
+
+if ('serviceWorker' in navigator && ['http:', 'https:'].includes(window.location.protocol)) {
+  window.addEventListener('load', () => {
+    const serviceWorkerUrl = new URL(`${import.meta.env.BASE_URL}sw.js`, window.location.href);
+    navigator.serviceWorker.register(serviceWorkerUrl).catch((error: unknown) => {
+      console.error('Unable to register the Onboard service worker.', error);
+    });
+  });
+}

@@ -1,5 +1,9 @@
 <template>
-  <section class="glass lift rise focus-card" style="animation-delay: 0.28s" aria-label="Today's focus">
+  <section
+    class="glass lift rise focus-card"
+    style="animation-delay: 0.28s"
+    aria-label="Today's focus"
+  >
     <div class="focus-header">
       <span class="focus-label">Today’s focus</span>
       <span class="streak-badge accent-transition" :style="{ background: accent }">
@@ -65,7 +69,11 @@
       />
     </div>
 
-    <div v-if="goalStore.state.goalDone" class="rise2 goal-complete-note" :style="{ color: accent }">
+    <div
+      v-if="goalStore.state.goalDone"
+      class="rise2 goal-complete-note"
+      :style="{ color: accent }"
+    >
       Nice work. Today’s focus is complete.
     </div>
 
@@ -81,7 +89,9 @@
             aria-hidden="true"
             class="step-checkbox"
             :style="
-              step.done ? { background: accent, borderColor: accent } : { background: 'transparent' }
+              step.done
+                ? { background: accent, borderColor: accent }
+                : { background: 'transparent' }
             "
           >
             <svg
@@ -497,10 +507,6 @@ onUnmounted(() => {
   }
   .goal-input {
     font-size: 22px;
-  }
-  .steps-list,
-  .add-step-row {
-    display: none;
   }
   .progress-row {
     gap: 12px;

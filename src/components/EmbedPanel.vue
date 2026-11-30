@@ -3,12 +3,7 @@
     <div class="embed-header">
       <span class="embed-title">{{ headerTitle }}</span>
       <div class="embed-actions">
-        <button
-          type="button"
-          class="press embed-icon-btn"
-          aria-label="Add embed"
-          @click="startNew"
-        >
+        <button type="button" class="press embed-icon-btn" aria-label="Add embed" @click="startNew">
           <svg
             width="20"
             height="20"
@@ -106,19 +101,29 @@
     </div>
 
     <!-- Mounted sandboxed iframe host: unmounts inactive embeds unless keepRunning is true -->
-    <div
-      v-show="mode === 'view' && embedsStore.state.items.length > 0"
-      class="embed-view-wrap"
-    >
+    <div v-show="mode === 'view' && embedsStore.state.items.length > 0" class="embed-view-wrap">
       <div class="embed-stage">
         <iframe
           v-for="item in mountedList"
           v-show="panelOpen && mode === 'view' && embedsStore.activeEmbed?.id === item.id"
           :key="item.id"
           class="embed-iframe"
-          sandbox="allow-scripts allow-popups allow-presentation"
-          referrerpolicy="no-referrer"
-          :srcdoc="item.html"
+          :sandbox="
+            item.type === 'youtube'
+              ? 'allow-scripts allow-same-origin allow-presentation'
+              : 'allow-scripts allow-popups allow-presentation'
+          "
+          :referrerpolicy="
+            item.type === 'youtube' ? 'strict-origin-when-cross-origin' : 'no-referrer'
+          "
+          :src="youtubeSource(item)"
+          :srcdoc="item.type === 'youtube' ? undefined : item.html"
+          :allow="
+            item.type === 'youtube'
+              ? 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+              : undefined
+          "
+          :allowfullscreen="item.type === 'youtube'"
           :title="`Embed: ${item.name}`"
         />
       </div>
@@ -137,14 +142,33 @@
       />
       <p v-if="nameError" class="form-error" role="alert">{{ nameError }}</p>
 
-      <label for="embed-code-input" class="form-label">Content (HTML or embed code)</label>
-      <textarea
-        id="embed-code-input"
-        v-model="formHtml"
-        class="form-textarea"
-        placeholder="<iframe src='...'></iframe>"
-      />
-      <p v-if="htmlError" class="form-error" role="alert">{{ htmlError }}</p>
+      <label for="embed-type-input" class="form-label">Embed type</label>
+      <select id="embed-type-input" v-model="formType" class="form-select">
+        <option value="html">HTML or embed code</option>
+        <option value="youtube">YouTube video</option>
+      </select>
+
+      <template v-if="formType === 'youtube'">
+        <label for="youtube-input" class="form-label">YouTube URL or video ID</label>
+        <input
+          id="youtube-input"
+          v-model="formYoutube"
+          type="text"
+          class="form-input"
+          placeholder="https://youtu.be/... or video ID"
+        />
+        <p v-if="htmlError" class="form-error" role="alert">{{ htmlError }}</p>
+      </template>
+      <template v-else>
+        <label for="embed-code-input" class="form-label">Content (HTML or embed code)</label>
+        <textarea
+          id="embed-code-input"
+          v-model="formHtml"
+          class="form-textarea"
+          placeholder="<iframe src='...'></iframe>"
+        />
+        <p v-if="htmlError" class="form-error" role="alert">{{ htmlError }}</p>
+      </template>
 
       <label class="keep-running-label">
         <input v-model="formKeepRunning" type="checkbox" class="keep-running-checkbox" />
@@ -187,6 +211,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useEmbedsStore } from '@/stores/embeds';
+import { createYoutubeEmbedHtml, parseYoutubeVideoId } from '@/services/youtube';
+import type { EmbedItem } from '@/types/onboard';
 
 const props = defineProps<{
   panelOpen: boolean;
@@ -198,6 +224,8 @@ const embedsStore = useEmbedsStore();
 const mode = ref<'view' | 'new' | 'edit'>('view');
 const formName = ref('');
 const formHtml = ref('');
+const formType = ref<'html' | 'youtube'>('html');
+const formYoutube = ref('');
 const formKeepRunning = ref(false);
 const nameError = ref('');
 const htmlError = ref('');
@@ -214,6 +242,12 @@ const mountedList = computed(() => {
   return embedsStore.mountedEmbeds(isViewing);
 });
 
+function youtubeSource(item: EmbedItem): string | undefined {
+  if (item.type !== 'youtube') return undefined;
+  const videoId = parseYoutubeVideoId(item.youtubeId || '');
+  return videoId ? `https://www.youtube-nocookie.com/embed/${videoId}` : 'about:blank';
+}
+
 function clearErrors() {
   nameError.value = '';
   htmlError.value = '';
@@ -224,6 +258,8 @@ function startNew() {
   clearErrors();
   formName.value = '';
   formHtml.value = '';
+  formType.value = 'html';
+  formYoutube.value = '';
   formKeepRunning.value = false;
   mode.value = 'new';
 }
@@ -234,6 +270,8 @@ function startEdit() {
   clearErrors();
   formName.value = current.name;
   formHtml.value = current.html;
+  formType.value = current.type === 'youtube' ? 'youtube' : 'html';
+  formYoutube.value = current.youtubeId || '';
   formKeepRunning.value = current.keepRunning;
   mode.value = 'edit';
 }
@@ -260,15 +298,35 @@ function saveForm() {
   htmlError.value = '';
 
   const name = formName.value.trim();
-  const html = formHtml.value.trim();
+  const parsedYoutubeId =
+    formType.value === 'youtube' ? parseYoutubeVideoId(formYoutube.value) : null;
+  const youtubeId = parsedYoutubeId ?? undefined;
+  const html =
+    formType.value === 'youtube' && youtubeId
+      ? createYoutubeEmbedHtml(youtubeId)
+      : formHtml.value.trim();
   if (!name) nameError.value = 'Please enter a name for this embed.';
-  if (!html) htmlError.value = 'Please enter HTML or embed code.';
+  if (formType.value === 'youtube' && !youtubeId) {
+    htmlError.value = 'Enter a valid YouTube URL or 11-character video ID.';
+  } else if (!html) {
+    htmlError.value =
+      formType.value === 'youtube'
+        ? 'Enter a valid YouTube video.'
+        : 'Please enter HTML or embed code.';
+  }
   if (nameError.value || htmlError.value) return;
 
   if (mode.value === 'edit' && embedsStore.activeEmbed) {
-    embedsStore.updateEmbed(embedsStore.activeEmbed.id, name, html, formKeepRunning.value);
+    embedsStore.updateEmbed(
+      embedsStore.activeEmbed.id,
+      name,
+      html,
+      formKeepRunning.value,
+      formType.value,
+      youtubeId,
+    );
   } else {
-    embedsStore.addEmbed(name, html, formKeepRunning.value);
+    embedsStore.addEmbed(name, html, formKeepRunning.value, formType.value, youtubeId);
   }
   clearErrors();
   mode.value = 'view';
@@ -395,6 +453,22 @@ function confirmDelete() {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   font-size: 15px;
+}
+
+.form-select {
+  width: 100%;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 15px;
+}
+
+.form-select option {
+  background: #151230;
+  color: #fff;
 }
 
 .form-textarea {

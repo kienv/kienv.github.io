@@ -42,7 +42,13 @@ export const useEmbedsStore = defineStore('embeds', () => {
     });
   }
 
-  function addEmbed(name: string, html: string, keepRunning: boolean) {
+  function addEmbed(
+    name: string,
+    html: string,
+    keepRunning: boolean,
+    type: 'html' | 'youtube' = 'html',
+    youtubeId?: string,
+  ) {
     const trimmedName = name.trim();
     const trimmedHtml = html.trim();
     if (!trimmedName || !trimmedHtml) return;
@@ -51,16 +57,34 @@ export const useEmbedsStore = defineStore('embeds', () => {
       name: trimmedName,
       html: trimmedHtml,
       keepRunning,
+      type,
+      ...(youtubeId ? { youtubeId } : {}),
     });
     state.value.activeIndex = state.value.items.length - 1;
   }
 
-  function updateEmbed(id: string, name: string, html: string, keepRunning: boolean) {
+  function updateEmbed(
+    id: string,
+    name: string,
+    html: string,
+    keepRunning: boolean,
+    type: 'html' | 'youtube' = 'html',
+    youtubeId?: string,
+  ) {
     const trimmedName = name.trim();
     const trimmedHtml = html.trim();
     if (!trimmedName || !trimmedHtml) return;
     state.value.items = state.value.items.map((item) =>
-      item.id === id ? { ...item, name: trimmedName, html: trimmedHtml, keepRunning } : item,
+      item.id === id
+        ? {
+            ...item,
+            name: trimmedName,
+            html: trimmedHtml,
+            keepRunning,
+            type,
+            youtubeId,
+          }
+        : item,
     );
   }
 

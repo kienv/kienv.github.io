@@ -49,6 +49,8 @@ export interface EmbedItem {
   name: string;
   html: string;
   keepRunning: boolean;
+  type?: 'html' | 'youtube';
+  youtubeId?: string;
 }
 
 export interface QuoteItem {

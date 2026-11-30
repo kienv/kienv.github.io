@@ -40,11 +40,15 @@ Pushes to `master` or `main` automatically build `dist/` and deploy it via `.git
 
 ## Data & Privacy
 
-- All goals, steps, notes, embeds, favourite quotes, and preferences are stored locally in `localStorage` under `onboard:v2:*` keys (with automatic non-destructive migration from legacy v1 keys).
+- By default, goals, steps, notes, embeds, favourite quotes, and preferences are stored locally in `localStorage` under `onboard:v2:*` keys (with automatic non-destructive migration from legacy keys). Legacy keys are retained after migration.
+- Optional Google sign-in syncs settings, the last search, goals/history, notes, embeds, quote favourites, and weather location through Firebase Authentication and Cloud Firestore. Image/weather caches stay on the device. When both local and cloud copies exist for a new account, Onboard asks which copy to use; choosing cloud data first saves a local backup.
+- To enable cloud sync, create a Firebase project, enable Google in Authentication, create a Firestore database, and deploy `firestore.rules`. Copy `.env.example` to `.env.local` and fill in the Firebase Web App values. Add the deployed site domain and `localhost` to Firebase Authentication's authorized domains. For GitHub Pages builds, set the five `VITE_*` values as repository Actions variables. For the Chrome extension, set `VITE_CHROME_EXTENSION_ID` to its stable extension ID, add `chrome-extension://<ID>` to Firebase's authorized domains, and keep the hosted sign-in URL in `public/offscreen.js` and its matching manifest CSP source aligned with the deployed site. Never commit `.env.local`.
+- Firestore documents are isolated by Firebase user ID. Google sign-in and sync are unavailable until Firebase is configured.
 - No analytics or tracking scripts are included.
 - Optional network requests are made only when enabled/configured:
   - **Open-Meteo** (`api.open-meteo.com`, `geocoding-api.open-meteo.com`) for weather when a city or location is set.
   - **NASA APOD** (`api.nasa.gov`) or **Unsplash** (`api.unsplash.com`, using your own key) when Photo background mode is selected.
+  - **Firebase Authentication / Cloud Firestore** when Google sign-in is enabled.
 
 ## Credits & Fonts
 

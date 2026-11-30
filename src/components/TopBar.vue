@@ -19,6 +19,28 @@
         @select="$emit('select-scene', $event)"
       />
       <button
+        type="button"
+        class="glass press replay-btn"
+        aria-label="Replay app intro animation"
+        title="Replay intro"
+        @click="$emit('replay-intro')"
+      >
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 11a9 9 0 1 1 2.6 6.4" />
+          <path d="M3 4v7h7" />
+        </svg>
+      </button>
+      <button
         ref="settingsBtnRef"
         type="button"
         class="glass press settings-btn"
@@ -63,6 +85,7 @@ defineProps<{
 defineEmits<{
   'select-scene': [selection: SceneSelection];
   'open-settings': [];
+  'replay-intro': [];
 }>();
 
 const settingsBtnRef = ref<HTMLButtonElement | null>(null);
@@ -110,6 +133,16 @@ defineExpose({
 .settings-btn {
   width: 44px;
   height: 44px;
+  border-radius: 22px;
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+
+.replay-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
   border-radius: 22px;
   color: #fff;
   display: grid;

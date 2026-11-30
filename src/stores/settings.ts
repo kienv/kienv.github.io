@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { useLocalStorage } from '@/composables/useLocalStorage';
+import { readStorage, useLocalStorage } from '@/composables/useLocalStorage';
 import { STORAGE_KEYS } from '@/migrations/legacyStorage';
 import type {
   BackgroundMode,
@@ -36,6 +36,16 @@ export interface SettingsState {
   activePanel: PanelId;
   timerDefaultMins: 15 | 25 | 50;
   timerChime: boolean;
+  breakReminderEnabled: boolean;
+  breakReminderMinutes: number;
+  breakReminderNotifications: boolean;
+  breakReminderNextAt: number | null;
+}
+
+type LegacyReminderSettings = SettingsState & { breakReminderHours?: unknown };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 export function createDefaultSettings(): SettingsState {
@@ -63,15 +73,45 @@ export function createDefaultSettings(): SettingsState {
     activePanel: null,
     timerDefaultMins: 25,
     timerChime: true,
+    breakReminderEnabled: false,
+    breakReminderMinutes: 60,
+    breakReminderNotifications: false,
+    breakReminderNextAt: null,
   };
+}
+
+function settingsDefaultsForStorage(): SettingsState {
+  const defaults = createDefaultSettings();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.settings);
+    if (!raw) return defaults;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return defaults;
+    const stored = isRecord(parsed.data) ? parsed.data : parsed;
+    if (
+      !('breakReminderMinutes' in stored) &&
+      (stored.breakReminderHours === 1 || stored.breakReminderHours === 2)
+    ) {
+      defaults.breakReminderMinutes = stored.breakReminderHours * 60;
+    }
+  } catch {
+    return defaults;
+  }
+  return defaults;
+}
+
+function withoutLegacyReminderSettings(settings: SettingsState): SettingsState {
+  delete (settings as LegacyReminderSettings).breakReminderHours;
+  return settings;
 }
 
 export const useSettingsStore = defineStore('settings', () => {
   const { state, flush } = useLocalStorage<SettingsState>(
     STORAGE_KEYS.settings,
-    createDefaultSettings(),
+    settingsDefaultsForStorage(),
     { debounceMs: 250, version: 2 },
   );
+  withoutLegacyReminderSettings(state.value);
 
   function setSceneSelection(selection: SceneSelection) {
     state.value.sceneSelection = selection;
@@ -97,26 +137,40 @@ export const useSettingsStore = defineStore('settings', () => {
     state.value.fireflies = !state.value.fireflies;
   }
 
+  function setBreakReminderEnabled(enabled: boolean) {
+    state.value.breakReminderEnabled = enabled;
+    state.value.breakReminderNextAt = enabled
+      ? Date.now() + state.value.breakReminderMinutes * 60 * 1000
+      : null;
+  }
+
+  function setBreakReminderMinutes(minutes: number) {
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+      throw new RangeError('Rest reminder interval must be between 1 and 1440 minutes.');
+    }
+    state.value.breakReminderMinutes = minutes;
+    if (state.value.breakReminderEnabled) {
+      state.value.breakReminderNextAt = Date.now() + minutes * 60 * 1000;
+    }
+  }
+
+  function setBreakReminderNotifications(enabled: boolean) {
+    state.value.breakReminderNotifications = enabled;
+  }
+
+  function scheduleBreakReminder(nextAt: number) {
+    state.value.breakReminderNextAt = nextAt;
+  }
+
   function resetToDefaults() {
     state.value = createDefaultSettings();
     flush();
   }
 
   function reloadFromStorage() {
-    const fresh = createDefaultSettings();
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEYS.settings);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { data?: Partial<SettingsState> };
-        if (parsed?.data) {
-          state.value = { ...fresh, ...parsed.data };
-          return;
-        }
-      }
-    } catch {
-      // Ignore
-    }
-    state.value = fresh;
+    state.value = withoutLegacyReminderSettings(
+      readStorage(STORAGE_KEYS.settings, settingsDefaultsForStorage(), 2),
+    );
   }
 
   return {
@@ -128,6 +182,10 @@ export const useSettingsStore = defineStore('settings', () => {
     toggleClockFormat,
     toggleTempUnit,
     toggleFireflies,
+    setBreakReminderEnabled,
+    setBreakReminderMinutes,
+    setBreakReminderNotifications,
+    scheduleBreakReminder,
     resetToDefaults,
     reloadFromStorage,
   };

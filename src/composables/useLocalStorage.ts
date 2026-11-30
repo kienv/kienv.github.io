@@ -30,7 +30,9 @@ export function readStorage<T>(key: string, fallback: T, expectedVersion = 2): T
 export function writeStorage<T>(key: string, value: T, version = 2): void {
   try {
     const payload: StorageEnvelope<T> = { version, data: value };
-    window.localStorage.setItem(key, JSON.stringify(payload));
+    const raw = JSON.stringify(payload);
+    window.localStorage.setItem(key, raw);
+    window.dispatchEvent(new CustomEvent('onboard:storage-change', { detail: { key, raw } }));
   } catch {
     // Ignore quota or storage errors silently so UI never crashes
   }

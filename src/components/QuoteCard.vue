@@ -1,6 +1,13 @@
 <template>
   <figure class="glass lift rise quote-card" style="animation-delay: 0.2s">
-    <svg width="34" height="34" viewBox="0 0 24 24" :fill="accent" aria-hidden="true" class="quote-mark">
+    <svg
+      width="34"
+      height="34"
+      viewBox="0 0 24 24"
+      :fill="accent"
+      aria-hidden="true"
+      class="quote-mark"
+    >
       <path
         d="M4 18v-5.5C4 8.4 6.2 6 9.5 5.5l.5 1.8C8.2 7.9 7.4 9 7.3 10.6H10V18H4zm10 0v-5.5c0-4.1 2.2-6.5 5.5-7l.5 1.8c-1.8.6-2.6 1.7-2.7 3.3H20V18h-6z"
       />
@@ -102,9 +109,12 @@ function setupAutoRotate() {
     rotateInterval = null;
   }
   if (props.autoRotateMins > 0) {
-    rotateInterval = setInterval(() => {
-      quotesStore.nextQuote();
-    }, props.autoRotateMins * 60 * 1000);
+    rotateInterval = setInterval(
+      () => {
+        quotesStore.nextQuote();
+      },
+      props.autoRotateMins * 60 * 1000,
+    );
   }
 }
 
@@ -149,9 +159,11 @@ onUnmounted(() => {
 }
 
 .quote-author {
+  min-width: 0;
   font-size: 15px;
   font-weight: 500;
   letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
 }
 
 .quote-actions {

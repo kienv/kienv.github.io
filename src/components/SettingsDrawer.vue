@@ -1,10 +1,6 @@
 <template>
   <Teleport to="body">
-    <div
-      v-if="open"
-      class="settings-backdrop"
-      @click.self="$emit('close')"
-    >
+    <div v-if="open" class="settings-backdrop" @click.self="$emit('close')">
       <aside
         ref="drawerRef"
         role="dialog"
@@ -127,11 +123,7 @@
               </label>
 
               <div class="field-row">
-                <button
-                  type="button"
-                  class="press secondary-btn"
-                  @click="$emit('refresh-photos')"
-                >
+                <button type="button" class="press secondary-btn" @click="$emit('refresh-photos')">
                   Next / refresh photo
                 </button>
               </div>
@@ -228,6 +220,65 @@
               <input v-model="settings.state.timerChime" type="checkbox" />
               <span>Play chime when timer completes</span>
             </label>
+
+            <label class="toggle-field">
+              <input
+                type="checkbox"
+                :checked="settings.state.breakReminderEnabled"
+                @change="setBreakReminderEnabled"
+              />
+              <span>Remind me to take a rest</span>
+            </label>
+            <label v-if="settings.state.breakReminderEnabled" class="field">
+              <span>Repeat every (minutes)</span>
+              <input
+                v-model.number="breakReminderMinutesInput"
+                type="number"
+                min="1"
+                max="1440"
+                step="1"
+                class="field-select"
+                aria-describedby="rest-reminder-interval-help"
+                @input="breakReminderIntervalError = ''"
+                @change="setBreakReminderMinutes"
+              />
+              <span id="rest-reminder-interval-help" class="data-status">
+                Enter any whole number from 1 to 1440.
+              </span>
+              <p v-if="breakReminderIntervalError" class="sync-error" role="alert">
+                {{ breakReminderIntervalError }}
+              </p>
+            </label>
+            <p class="data-status">
+              In-app reminders appear while Onboard is open and when you return to its tab. The
+              countdown stays visible on screen. With permission, browser notifications can alert
+              you while this tab is in the background. Keep Onboard and the browser open; closing
+              them pauses reminders.
+            </p>
+            <div v-if="settings.state.breakReminderEnabled" class="notification-settings">
+              <button
+                v-if="notificationPermission === 'default'"
+                type="button"
+                class="press secondary-btn"
+                :disabled="notificationRequesting"
+                @click="enableBrowserNotifications"
+              >
+                {{
+                  notificationRequesting ? 'Requesting permission…' : 'Enable browser notifications'
+                }}
+              </button>
+              <label v-else-if="notificationPermission === 'granted'" class="toggle-field">
+                <input
+                  type="checkbox"
+                  :checked="settings.state.breakReminderNotifications"
+                  @change="setBrowserNotifications"
+                />
+                <span>Notify when Onboard is in the background</span>
+              </label>
+              <p v-if="notificationStatus" class="data-status" role="status">
+                {{ notificationStatus }}
+              </p>
+            </div>
           </section>
 
           <!-- Motion -->
@@ -249,6 +300,60 @@
                 <option value="allow">Allow motion</option>
               </select>
             </label>
+          </section>
+
+          <!-- Account & cross-device sync -->
+          <section class="settings-section">
+            <h3 class="section-heading">Google account & sync</h3>
+            <p class="account-copy">
+              Sync your settings, focus history, notes, embeds, and favourites across signed-in
+              devices. Local data stays on this device when you sign out.
+            </p>
+            <p v-if="cloudSync.user" class="account-user">
+              Signed in as {{ cloudSync.user.displayName || cloudSync.user.email }}
+            </p>
+            <p class="data-status" role="status">{{ syncStatusText }}</p>
+            <div v-if="cloudSync.status === 'needs-choice'" class="sync-choice">
+              <p>
+                This device and your Google account both have data. Choose which copy to use first;
+                choosing cloud data saves a local backup before replacing matching items.
+              </p>
+              <button
+                type="button"
+                class="press secondary-btn"
+                @click="cloudSync.chooseDeviceData()"
+              >
+                Use this device's data
+              </button>
+              <button
+                type="button"
+                class="press secondary-btn"
+                @click="cloudSync.chooseCloudData()"
+              >
+                Use cloud data
+              </button>
+            </div>
+            <p v-if="!cloudSync.isConfigured" class="data-status">
+              Firebase is not configured. Add the project values to <code>.env.local</code> and
+              deploy the Firestore rules.
+            </p>
+            <p v-if="cloudSync.errorMessage" class="sync-error" role="alert">
+              {{ cloudSync.errorMessage }}
+            </p>
+            <div class="data-actions">
+              <button
+                v-if="!cloudSync.user"
+                type="button"
+                class="press secondary-btn"
+                :disabled="!cloudSync.isConfigured || cloudSync.status === 'checking'"
+                @click="cloudSync.signIn()"
+              >
+                Continue with Google
+              </button>
+              <button v-else type="button" class="press secondary-btn" @click="cloudSync.signOut()">
+                Sign out
+              </button>
+            </div>
           </section>
 
           <!-- Data -->
@@ -282,12 +387,14 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { exportAllData, importAllData } from '@/migrations/legacyStorage';
 import { useEmbedsStore } from '@/stores/embeds';
+import { useCloudSyncStore } from '@/stores/cloudSync';
 import { useGoalStore } from '@/stores/goal';
 import { useNotesStore } from '@/stores/notes';
 import { useQuotesStore } from '@/stores/quotes';
+import { useSearchStore } from '@/stores/search';
 import { useSettingsStore } from '@/stores/settings';
 import { useWeatherStore } from '@/stores/weather';
 
@@ -306,12 +413,108 @@ const goal = useGoalStore();
 const notes = useNotesStore();
 const embeds = useEmbedsStore();
 const quotes = useQuotesStore();
+const search = useSearchStore();
 const weather = useWeatherStore();
+const cloudSync = useCloudSyncStore();
 
 const drawerRef = ref<HTMLElement | null>(null);
 const closeBtnRef = ref<HTMLButtonElement | null>(null);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const dataStatus = ref('');
+const breakReminderMinutesInput = ref<number | string>(settings.state.breakReminderMinutes);
+const breakReminderIntervalError = ref('');
+const notificationPermission = ref<NotificationPermission | 'unsupported'>('unsupported');
+const notificationRequesting = ref(false);
+const notificationError = ref('');
+const notificationsSupported = computed(
+  () => typeof window !== 'undefined' && 'Notification' in window,
+);
+const notificationStatus = computed(() => {
+  if (!notificationsSupported.value) return 'Browser notifications are not supported here.';
+  if (notificationError.value) return notificationError.value;
+  if (notificationPermission.value === 'denied') {
+    return 'Notifications are blocked. Allow them in your browser’s site settings.';
+  }
+  if (notificationPermission.value === 'granted') {
+    return settings.state.breakReminderNotifications
+      ? 'Notifications are enabled when the tab is in the background.'
+      : 'Permission granted. Turn on background notifications above.';
+  }
+  return '';
+});
+const syncStatusText = computed(() => {
+  switch (cloudSync.status) {
+    case 'unconfigured':
+      return 'Cloud sync is not configured.';
+    case 'loading':
+    case 'checking':
+      return 'Checking Google account…';
+    case 'signed-out':
+      return 'Not signed in. Your data continues to be stored locally.';
+    case 'needs-choice':
+      return 'Choose which existing copy to use before syncing.';
+    case 'syncing':
+      return 'Syncing your data…';
+    case 'synced':
+      return 'Sync is on. Changes are saved across signed-in devices.';
+    case 'error':
+      return 'Sync could not complete.';
+    default:
+      return '';
+  }
+});
+
+function setBreakReminderEnabled(event: Event) {
+  settings.setBreakReminderEnabled((event.currentTarget as HTMLInputElement).checked);
+}
+
+function setBreakReminderMinutes(event: Event) {
+  const minutes = Number((event.currentTarget as HTMLInputElement).value);
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+    breakReminderIntervalError.value = 'Enter a whole number between 1 and 1440 minutes.';
+    return;
+  }
+  settings.setBreakReminderMinutes(minutes);
+}
+
+function updateNotificationPermission() {
+  notificationPermission.value = notificationsSupported.value
+    ? Notification.permission
+    : 'unsupported';
+}
+
+async function enableBrowserNotifications() {
+  if (!notificationsSupported.value) return;
+  notificationRequesting.value = true;
+  notificationError.value = '';
+  try {
+    notificationPermission.value = await Notification.requestPermission();
+    if (notificationPermission.value === 'granted') {
+      settings.setBreakReminderNotifications(true);
+    }
+  } catch (error) {
+    notificationError.value =
+      error instanceof Error ? error.message : 'Unable to request notification permission.';
+  } finally {
+    notificationRequesting.value = false;
+  }
+}
+
+function setBrowserNotifications(event: Event) {
+  settings.setBreakReminderNotifications(
+    (event.currentTarget as HTMLInputElement).checked && notificationPermission.value === 'granted',
+  );
+}
+
+watch(
+  () => settings.state.breakReminderMinutes,
+  (minutes) => {
+    breakReminderMinutesInput.value = minutes;
+    breakReminderIntervalError.value = '';
+  },
+);
+
+onMounted(updateNotificationPermission);
 
 function onKeyDown(e: KeyboardEvent) {
   if (e.key === 'Escape' && props.open) {
@@ -366,6 +569,7 @@ async function handleImportFile(e: Event) {
     notes.reloadFromStorage();
     embeds.reloadFromStorage();
     quotes.reloadFromStorage();
+    search.reloadFromStorage();
     weather.reloadFromStorage();
     dataStatus.value = `Imported ${res.imported.length} sections.`;
   } catch {
@@ -525,5 +729,40 @@ function resetDefaults() {
   margin: 0;
   font-size: 13px;
   opacity: 0.9;
+}
+
+.account-copy,
+.sync-choice p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0.9;
+}
+
+.account-user {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sync-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sync-choice p {
+  flex-basis: 100%;
+}
+
+.sync-error {
+  margin: 0;
+  color: #ffd6d6;
+  font-size: 13px;
+}
+
+.secondary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 </style>

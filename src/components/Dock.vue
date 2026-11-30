@@ -172,16 +172,24 @@ const items = computed(() => [
 
 @media (max-width: 640px) {
   .dock {
-    bottom: 18px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
     gap: 2px;
     padding: 5px;
     border-radius: 26px;
+    max-width: calc(100% - 16px);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .dock::-webkit-scrollbar {
+    display: none;
   }
   .dock-btn {
-    width: 64px;
-    height: 54px;
+    width: 58px;
+    height: 52px;
     border-radius: 21px;
     gap: 3px;
+    font-size: 11px;
   }
 }
 </style>

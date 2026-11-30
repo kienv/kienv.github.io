@@ -7,6 +7,7 @@ import { sizePhotoUrl } from '@/services/backgrounds';
 import { clearQuoteCache, loadQuoteChunk, loadQuoteIndex } from '@/services/quotes';
 import { formatTemperature, mapWmoCode } from '@/services/weather';
 import { useQuotesStore } from '@/stores/quotes';
+import { useWeatherStore } from '@/stores/weather';
 
 describe('mood, quotes, weather, and backgrounds helpers', () => {
   beforeEach(() => {
@@ -48,7 +49,9 @@ describe('mood, quotes, weather, and backgrounds helpers', () => {
   it('lazy-loads and caches quote chunks', async () => {
     const fetchMock = vi.fn(async (url: string) => {
       if (url.endsWith('index.json')) {
-        return new Response(JSON.stringify({ chunks: ['chunk-0.json'], total: 1 }), { status: 200 });
+        return new Response(JSON.stringify({ chunks: ['chunk-0.json'], total: 1 }), {
+          status: 200,
+        });
       }
       return new Response(JSON.stringify([{ text: 'Hello', author: 'World' }]), { status: 200 });
     });
@@ -78,5 +81,21 @@ describe('mood, quotes, weather, and backgrounds helpers', () => {
     );
     expect(sized).toContain('w=1920');
     expect(sized).toContain('h=1080');
+  });
+
+  it('includes the selected city in the loaded weather chip label', () => {
+    const weather = useWeatherStore();
+    weather.settings.location = { name: 'Wellington', latitude: -41.3, longitude: 174.8 };
+    weather.snapshot = {
+      temperatureC: 19,
+      highC: 22,
+      lowC: 14,
+      weatherCode: 0,
+      condition: 'Clear',
+      fetchedAt: Date.now(),
+      locationName: 'Wellington',
+    };
+
+    expect(weather.chipLabel('C')).toBe('19°C Clear · Wellington');
   });
 });

@@ -53,6 +53,14 @@ describe('legacyStorage migration', () => {
     );
 
     window.localStorage.setItem(
+      'gsearchData',
+      JSON.stringify({
+        gsearch: 'preserve my old search',
+        gsearchPanel: { show: false, top: 10, left: 20 },
+      }),
+    );
+
+    window.localStorage.setItem(
       'cembedData',
       JSON.stringify({
         cembed: [{ name: 'Music', data: '<p>Player</p>' }],
@@ -62,11 +70,18 @@ describe('legacyStorage migration', () => {
 
     const summary = migrateLegacyData(window.localStorage);
     expect(summary.ran).toBe(true);
-    expect(summary.migratedKeys).toEqual(['appData', 'goalData', 'noteData', 'cembedData']);
+    expect(summary.migratedKeys).toEqual([
+      'appData',
+      'goalData',
+      'noteData',
+      'gsearchData',
+      'cembedData',
+    ]);
 
     // Legacy keys are preserved
     expect(window.localStorage.getItem('appData')).not.toBeNull();
     expect(window.localStorage.getItem('goalData')).not.toBeNull();
+    expect(window.localStorage.getItem('gsearchData')).not.toBeNull();
 
     // Settings exclude images array
     const settings = JSON.parse(window.localStorage.getItem(STORAGE_KEYS.settings) || '{}');
@@ -85,6 +100,9 @@ describe('legacyStorage migration', () => {
     expect(notes.data.richHtml).not.toContain('<script>');
     expect(notes.data.text).toContain('Hello world');
     expect(notes.data.text).toContain('Line 2');
+
+    const search = JSON.parse(window.localStorage.getItem(STORAGE_KEYS.search) || '{}');
+    expect(search.data.query).toBe('preserve my old search');
 
     // Embeds migrated with keepRunning: false
     const embeds = JSON.parse(window.localStorage.getItem(STORAGE_KEYS.embeds) || '{}');

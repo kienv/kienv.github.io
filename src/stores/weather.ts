@@ -28,13 +28,14 @@ export const useWeatherStore = defineStore('weather', () => {
   const hasLocation = computed(() => Boolean(settings.value.location));
 
   function chipLabel(unit: TempUnit): string {
-    if (!settings.value.location) {
+    const location = settings.value.location;
+    if (!location) {
       return 'Set weather city';
     }
     if (!snapshot.value) {
-      return loading.value ? 'Loading weather…' : `${settings.value.location.name} · --`;
+      return loading.value ? `${location.name} · Loading weather…` : `${location.name} · --`;
     }
-    return `${formatTemperature(snapshot.value.temperatureC, unit)} ${snapshot.value.condition}`;
+    return `${formatTemperature(snapshot.value.temperatureC, unit)} ${snapshot.value.condition} · ${location.name}`;
   }
 
   function updatedTimeLabel(): string | null {
