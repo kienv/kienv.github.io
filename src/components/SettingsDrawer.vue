@@ -195,6 +195,10 @@
               <input v-model="settings.state.showQuote" type="checkbox" />
               <span>Show Quote card</span>
             </label>
+            <label class="toggle-field">
+              <input v-model="settings.state.showBuddy" type="checkbox" />
+              <span>Show focus buddy</span>
+            </label>
 
             <label class="field">
               <span>Auto-rotate quotes (minutes, 0 = off)</span>

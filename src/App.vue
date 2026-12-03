@@ -104,6 +104,7 @@
       @toggle-panel="settings.togglePanel($event)"
       @toggle-fireflies="settings.toggleFireflies()"
       @cycle-scene="cycleSceneMood"
+      @call-buddy="callBuddy"
     />
 
     <footer class="scene-caption">
@@ -164,11 +165,19 @@
       @close="closeSettings"
       @refresh-photos="loadBackgroundPhotos(true)"
     />
+
+    <Buddy
+      v-if="settings.state.showBuddy"
+      ref="buddyRef"
+      :accent="palette.accent"
+      :reduced-motion="isReducedMotion"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import Buddy from '@/components/Buddy.vue';
 import Dock from '@/components/Dock.vue';
 import FocusCard from '@/components/FocusCard.vue';
 import Hero from '@/components/Hero.vue';
@@ -203,6 +212,7 @@ const settingsOpen = ref(false);
 const introPlaying = ref(true);
 const introFinished = ref(false);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
+const buddyRef = ref<InstanceType<typeof Buddy> | null>(null);
 const px = ref(0);
 const py = ref(0);
 let lastMoveAt = 0;
@@ -260,6 +270,14 @@ function cycleSceneMood() {
   const idx = MOOD_ORDER.indexOf(activeMoodId.value);
   const nextMood = MOOD_ORDER[(idx + 1) % MOOD_ORDER.length];
   settings.setSceneSelection(nextMood);
+}
+
+async function callBuddy() {
+  if (!settings.state.showBuddy) {
+    settings.state.showBuddy = true;
+    await nextTick();
+  }
+  buddyRef.value?.summon();
 }
 
 function closeSettings() {

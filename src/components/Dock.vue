@@ -5,6 +5,7 @@
       :key="item.id"
       type="button"
       class="press dockbtn dock-btn"
+      :aria-label="item.ariaLabel"
       :aria-pressed="item.hasPressed ? item.on : undefined"
       :style="item.on ? { background: 'rgba(255, 255, 255, 0.2)' } : { background: 'transparent' }"
       @click="item.action()"
@@ -47,6 +48,7 @@ const emit = defineEmits<{
   'toggle-panel': [panel: Exclude<PanelId, null>];
   'toggle-fireflies': [];
   'cycle-scene': [];
+  'call-buddy': [];
 }>();
 
 const ICONS = {
@@ -61,6 +63,10 @@ const ICONS = {
     'M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',
   ],
   scene: ['M3 18l6-8 4 5 3-3 5 6z', 'M16 6.5a1.5 1.5 0 1 0 0.01 0'],
+  buddy: [
+    'M12 7a7 7 0 1 0 0 14a7 7 0 0 0 0-14Z',
+    'M12 7c0-2.5 1.8-4 4-4c0 2.2-1.5 4-4 4M9.5 13h.01M14.5 13h.01M9.5 16a3 3 0 0 0 5 0',
+  ],
 };
 
 const items = computed(() => [
@@ -135,6 +141,16 @@ const items = computed(() => [
     d1: ICONS.scene[0],
     d2: ICONS.scene[1],
     action: () => emit('cycle-scene'),
+  },
+  {
+    id: 'buddy',
+    label: 'Buddy',
+    ariaLabel: 'Call out buddy',
+    on: false,
+    hasPressed: false,
+    d1: ICONS.buddy[0],
+    d2: ICONS.buddy[1],
+    action: () => emit('call-buddy'),
   },
 ]);
 </script>

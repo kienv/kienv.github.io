@@ -33,6 +33,7 @@ export interface SettingsState {
   searchEngine: SearchEngine;
   showFocus: boolean;
   showQuote: boolean;
+  showBuddy: boolean;
   activePanel: PanelId;
   timerDefaultMins: 15 | 25 | 50;
   timerChime: boolean;
@@ -70,6 +71,7 @@ export function createDefaultSettings(): SettingsState {
     searchEngine: 'google',
     showFocus: true,
     showQuote: true,
+    showBuddy: true,
     activePanel: null,
     timerDefaultMins: 25,
     timerChime: true,
