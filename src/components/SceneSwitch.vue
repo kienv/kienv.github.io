@@ -63,11 +63,19 @@ const options: Array<{ id: SceneSelection; label: string }> = [
 
 @media (max-width: 640px) {
   .scene-switch {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
     gap: 2px;
     padding: 3px;
     border-radius: 24px;
   }
+  .scene-switch::-webkit-scrollbar {
+    display: none;
+  }
   .scene-btn {
+    flex: none;
     min-width: 44px;
     padding: 0 8px;
     font-size: 13px;

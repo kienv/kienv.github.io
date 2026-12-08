@@ -86,11 +86,19 @@ export const useTimerStore = defineStore('timer', () => {
     }, 1000);
   }
 
-  function setPresetMinutes(mins: 15 | 25 | 50) {
+  function setDurationMinutes(mins: number): boolean {
+    if (!Number.isInteger(mins) || mins < 1 || mins > 180) {
+      return false;
+    }
     stopInterval();
     running.value = false;
     totalSeconds.value = mins * 60;
     remainingSeconds.value = mins * 60;
+    return true;
+  }
+
+  function setPresetMinutes(mins: 15 | 25 | 50) {
+    setDurationMinutes(mins);
   }
 
   function toggleStartPause() {
@@ -121,6 +129,7 @@ export const useTimerStore = defineStore('timer', () => {
     buttonLabel,
     statusNote,
     setPresetMinutes,
+    setDurationMinutes,
     toggleStartPause,
     reset,
     stopInterval,

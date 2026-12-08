@@ -10,6 +10,8 @@ export interface GoalState {
   currentCompletionId: string | null;
   steps: GoalStep[];
   history: CompletedGoalEntry[];
+  goalDate?: string | null;
+  carryOverDismissedForDate?: string | null;
 }
 
 export function createDefaultGoalState(): GoalState {
@@ -19,6 +21,8 @@ export function createDefaultGoalState(): GoalState {
     currentCompletionId: null,
     steps: [],
     history: [],
+    goalDate: null,
+    carryOverDismissedForDate: null,
   };
 }
 
@@ -84,8 +88,41 @@ export const useGoalStore = defineStore('goal', () => {
     return Math.round((100 * doneStepsCount.value) / total);
   });
 
-  function setGoal(text: string) {
+  function hasCarryOver(referenceDate: Date = new Date()): boolean {
+    const today = toLocalIsoDate(referenceDate);
+    return Boolean(
+      state.value.goal.trim() &&
+        !state.value.goalDone &&
+        state.value.goalDate &&
+        state.value.goalDate < today &&
+        state.value.carryOverDismissedForDate !== today,
+    );
+  }
+
+  const canCarryOver = computed(() => hasCarryOver());
+
+  function setGoal(text: string, now: Date = new Date()) {
     state.value.goal = text;
+    if (text.trim()) {
+      state.value.goalDate = toLocalIsoDate(now);
+      state.value.carryOverDismissedForDate = null;
+    } else if (!state.value.goalDone) {
+      state.value.goalDate = null;
+    }
+  }
+
+  function carryOverToToday(referenceDate: Date = new Date()) {
+    state.value.goalDate = toLocalIsoDate(referenceDate);
+    state.value.carryOverDismissedForDate = null;
+  }
+
+  function startFreshToday(referenceDate: Date = new Date()) {
+    state.value.goal = '';
+    state.value.goalDone = false;
+    state.value.currentCompletionId = null;
+    state.value.steps = [];
+    state.value.goalDate = null;
+    state.value.carryOverDismissedForDate = toLocalIsoDate(referenceDate);
   }
 
   function toggleGoal(now: Date = new Date()): boolean {
@@ -143,17 +180,27 @@ export const useGoalStore = defineStore('goal', () => {
     state.value = readStorage(STORAGE_KEYS.goal, createDefaultGoalState(), 2);
   }
 
+  function resetToDefaults() {
+    state.value = createDefaultGoalState();
+    flush();
+  }
+
   return {
     state,
     flush,
     streak,
     doneStepsCount,
     progressPct,
+    canCarryOver,
+    hasCarryOver,
     setGoal,
+    carryOverToToday,
+    startFreshToday,
     toggleGoal,
     addStep,
     toggleStep,
     removeStep,
     reloadFromStorage,
+    resetToDefaults,
   };
 });

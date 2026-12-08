@@ -6,9 +6,37 @@
   >
     <div class="focus-header">
       <span class="focus-label">Today’s focus</span>
-      <span class="streak-badge accent-transition" :style="{ background: accent }">
+      <span
+        class="streak-badge accent-transition"
+        :class="{ 'streak-active': goalStore.streak > 0 }"
+        :style="{ background: accent }"
+      >
+        <span v-if="goalStore.streak > 0" aria-hidden="true">★</span>
         {{ streakText }}
       </span>
+    </div>
+
+    <div v-if="goalStore.canCarryOver" class="rise2 carryover-banner" role="region" aria-label="Previous focus">
+      <p class="carryover-text">
+        Yesterday’s focus wasn’t completed: <strong>{{ goalStore.state.goal }}</strong>
+      </p>
+      <div class="carryover-actions">
+        <button
+          type="button"
+          class="carryover-primary accent-transition"
+          :style="{ background: accent }"
+          @click="goalStore.carryOverToToday()"
+        >
+          Carry over to today
+        </button>
+        <button
+          type="button"
+          class="press carryover-secondary"
+          @click="goalStore.startFreshToday()"
+        >
+          Start fresh
+        </button>
+      </div>
     </div>
 
     <div class="goal-row">
@@ -59,6 +87,7 @@
       </div>
 
       <input
+        ref="goalInputRef"
         type="text"
         aria-label="Today’s focus"
         placeholder="What is your focus today?"
@@ -190,7 +219,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onUnmounted, ref } from 'vue';
 import { useGoalStore } from '@/stores/goal';
 
 const props = defineProps<{
@@ -199,6 +228,7 @@ const props = defineProps<{
 }>();
 
 const goalStore = useGoalStore();
+const goalInputRef = ref<HTMLInputElement | null>(null);
 const draft = ref('');
 const celebrating = ref(false);
 let celebrateTimer: ReturnType<typeof setTimeout> | null = null;
@@ -249,6 +279,13 @@ function submitStep() {
   }
 }
 
+async function focusGoalInput() {
+  await nextTick();
+  goalInputRef.value?.focus();
+}
+
+defineExpose({ focusGoalInput });
+
 onUnmounted(() => {
   if (celebrateTimer !== null) {
     clearTimeout(celebrateTimer);
@@ -282,11 +319,62 @@ onUnmounted(() => {
 }
 
 .streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   padding: 5px 12px;
   border-radius: 14px;
   color: #14122b;
+}
+
+.streak-active {
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+
+.carryover-banner {
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.carryover-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.carryover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.carryover-primary,
+.carryover-secondary {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.carryover-primary {
+  border: 0;
+  color: #14122b;
+}
+
+.carryover-secondary {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: #fff;
+  font-weight: 500;
 }
 
 .goal-row {

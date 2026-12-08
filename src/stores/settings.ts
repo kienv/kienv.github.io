@@ -119,6 +119,26 @@ export const useSettingsStore = defineStore('settings', () => {
     state.value.sceneSelection = selection;
   }
 
+  function applyShareConfig(config: {
+    sceneSelection?: SceneSelection;
+    showFocus?: boolean;
+    showQuote?: boolean;
+    activePanel?: PanelId;
+  }) {
+    if (config.sceneSelection !== undefined) {
+      state.value.sceneSelection = config.sceneSelection;
+    }
+    if (config.showFocus !== undefined) {
+      state.value.showFocus = config.showFocus;
+    }
+    if (config.showQuote !== undefined) {
+      state.value.showQuote = config.showQuote;
+    }
+    if (config.activePanel !== undefined) {
+      state.value.activePanel = config.activePanel;
+    }
+  }
+
   function togglePanel(panel: Exclude<PanelId, null>) {
     state.value.activePanel = state.value.activePanel === panel ? null : panel;
   }
@@ -179,6 +199,7 @@ export const useSettingsStore = defineStore('settings', () => {
     state,
     flush,
     setSceneSelection,
+    applyShareConfig,
     togglePanel,
     closePanel,
     toggleClockFormat,

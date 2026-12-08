@@ -21,5 +21,10 @@ export const useSearchStore = defineStore('search', () => {
     state.value = readStorage(STORAGE_KEYS.search, createDefaultSearchState(), 2);
   }
 
-  return { state, flush, reloadFromStorage };
+  function resetToDefaults() {
+    state.value = createDefaultSearchState();
+    flush();
+  }
+
+  return { state, flush, reloadFromStorage, resetToDefaults };
 });

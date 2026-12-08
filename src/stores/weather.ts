@@ -30,7 +30,7 @@ export const useWeatherStore = defineStore('weather', () => {
   function chipLabel(unit: TempUnit): string {
     const location = settings.value.location;
     if (!location) {
-      return 'Set weather city';
+      return 'Set your city';
     }
     if (!snapshot.value) {
       return loading.value ? `${location.name} · Loading weather…` : `${location.name} · --`;

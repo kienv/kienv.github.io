@@ -6,7 +6,7 @@
     style="animation-delay: 0.3s"
     :aria-label="panelAriaLabel"
   >
-    <NotesPanel v-if="activePanel === 'notes'" />
+    <NotesPanel v-if="activePanel === 'notes'" ref="notesPanelRef" />
     <TimerPanel v-else-if="activePanel === 'timer'" :accent="accent" />
     <BreathePanel
       v-else-if="activePanel === 'breathe'"
@@ -25,7 +25,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useEmbedsStore } from '@/stores/embeds';
 import type { PanelId } from '@/types/onboard';
 import BreathePanel from './BreathePanel.vue';
@@ -41,6 +41,14 @@ const props = defineProps<{
 }>();
 
 const embedsStore = useEmbedsStore();
+const notesPanelRef = ref<InstanceType<typeof NotesPanel> | null>(null);
+
+async function focusNotes() {
+  await nextTick();
+  await notesPanelRef.value?.focusInput();
+}
+
+defineExpose({ focusNotes });
 
 const hasKeepRunning = computed(() => embedsStore.state.items.some((item) => item.keepRunning));
 

@@ -9,7 +9,7 @@
           class="creature"
           :class="trick"
           aria-label="Play a trick"
-          @click="play()"
+          @click="playTrick()"
         >
           <span v-if="trick === 'love' || mood === 'party'" class="sparks" aria-hidden="true">
             <i v-for="n in 6" :key="n" :style="{ '--n': n }">{{ trick === 'love' ? '♥' : '★' }}</i>
@@ -84,12 +84,20 @@
               <ellipse cx="76" cy="71" rx="7" ry="4.5" />
             </g>
             <path
-              v-if="mood === 'party'"
+              v-if="mood === 'party' || trick === 'dance' || trick === 'flip'"
               d="M42 68 Q50 70 58 68 Q56 81 50 81 Q44 81 42 68 Z"
               fill="#8c2f4b"
               stroke="#2a2145"
               stroke-width="2"
               stroke-linejoin="round"
+            />
+            <path
+              v-else-if="trick === 'squish'"
+              d="M44 72 Q50 67 56 72"
+              fill="none"
+              stroke="#2a2145"
+              stroke-width="2.6"
+              stroke-linecap="round"
             />
             <path
               v-else
@@ -119,6 +127,14 @@ const MIN_MINUTES = 8;
 const MAX_MINUTES = 20;
 const SHOW_MS = 9000;
 const TRICKS = ['spin', 'flip', 'squish', 'dance', 'love', 'cool'] as const;
+const TRICK_LINES: Record<(typeof TRICKS)[number], string> = {
+  spin: 'Wheee! 360° focus spin!',
+  flip: 'Ta-da! Clean backflip!',
+  squish: '*squish* Bouncing right back!',
+  dance: 'Happy leaf wiggle dance!',
+  love: 'Sending good energy your way!',
+  cool: 'Too cool for distractions.',
+};
 
 const CHEERS = [
   // Cheer-up & warm
@@ -175,10 +191,13 @@ let trickTimer: ReturnType<typeof setTimeout> | undefined;
 
 // Does the given trick, or a random one that differs from the last
 let lastTrick = '';
-function play(name?: (typeof TRICKS)[number]) {
+function play(name?: (typeof TRICKS)[number], showReaction = false) {
   const options = TRICKS.filter((t) => t !== lastTrick);
   const next = name ?? options[Math.floor(Math.random() * options.length)];
   lastTrick = next;
+  if (showReaction) {
+    message.value = TRICK_LINES[next];
+  }
   trick.value = '';
   clearTimeout(trickTimer);
   trickTimer = setTimeout(() => {
@@ -187,6 +206,10 @@ function play(name?: (typeof TRICKS)[number]) {
   }, 30);
   clearTimeout(hideTimer);
   hideTimer = setTimeout(hide, SHOW_MS);
+}
+
+function playTrick() {
+  play(undefined, true);
 }
 
 let lastMessage = '';
@@ -447,8 +470,21 @@ onUnmounted(() => {
     translate: 0 -9px;
   }
 }
-.still .sparks {
-  display: none;
+.still .creature.spin svg {
+  transform: rotate(18deg);
+}
+.still .creature.flip svg {
+  transform: translateY(-6px) rotate(-12deg);
+}
+.still .creature.squish svg {
+  transform: scale(1.12, 0.88);
+}
+.still .creature.dance svg {
+  transform: translateX(6px) rotate(10deg);
+}
+.still .sparks i {
+  opacity: 1;
+  transform: translate(calc(-50% + (var(--n) - 3.5) * 18px), -56px);
 }
 .still * {
   animation: none !important;

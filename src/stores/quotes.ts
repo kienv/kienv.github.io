@@ -20,7 +20,7 @@ function quoteKey(q: QuoteItem): string {
 }
 
 export const useQuotesStore = defineStore('quotes', () => {
-  const { state: persisted } = useLocalStorage<QuotesPersistedState>(
+  const { state: persisted, flush } = useLocalStorage<QuotesPersistedState>(
     STORAGE_KEYS.quotes,
     createDefaultQuotesPersisted(),
     { debounceMs: 250, version: 2 },
@@ -91,6 +91,11 @@ export const useQuotesStore = defineStore('quotes', () => {
     persisted.value = readStorage(STORAGE_KEYS.quotes, createDefaultQuotesPersisted(), 2);
   }
 
+  function resetToDefaults() {
+    persisted.value = createDefaultQuotesPersisted();
+    flush();
+  }
+
   return {
     persisted,
     currentQuote,
@@ -101,5 +106,6 @@ export const useQuotesStore = defineStore('quotes', () => {
     nextQuote,
     toggleFavorite,
     reloadFromStorage,
+    resetToDefaults,
   };
 });

@@ -7,10 +7,9 @@
         <button
           type="button"
           class="press mode-toggle"
-          :aria-pressed="notesStore.state.mode === 'rich'"
           @click="toggleMode"
         >
-          {{ notesStore.state.mode === 'rich' ? 'Plain text' : 'Rich editor' }}
+          {{ notesStore.state.mode === 'rich' ? 'Switch to plain text' : 'Switch to rich editor' }}
         </button>
       </div>
     </div>
@@ -24,6 +23,7 @@
     <textarea
       v-else
       id="onboard-note-input"
+      ref="textareaRef"
       class="notes-textarea"
       placeholder="Jot down quick thoughts…"
       :value="notesStore.state.text"
@@ -33,16 +33,29 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue';
+import { defineAsyncComponent, nextTick, ref } from 'vue';
 import { useNotesStore } from '@/stores/notes';
 
 const RichNoteEditor = defineAsyncComponent(() => import('./RichNoteEditor.vue'));
 
 const notesStore = useNotesStore();
+const textareaRef = ref<HTMLTextAreaElement | null>(null);
 
 function toggleMode() {
   notesStore.setMode(notesStore.state.mode === 'rich' ? 'plain' : 'rich');
 }
+
+async function focusInput() {
+  await nextTick();
+  if (notesStore.state.mode === 'plain') {
+    textareaRef.value?.focus();
+    return;
+  }
+  const prose = document.querySelector<HTMLElement>('.rich-editor-area .ProseMirror');
+  prose?.focus();
+}
+
+defineExpose({ focusInput });
 </script>
 
 <style scoped>
@@ -80,13 +93,13 @@ function toggleMode() {
 }
 
 .mode-toggle {
-  height: 36px;
-  padding: 0 10px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 18px;
+  border-radius: 22px;
   background: transparent;
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 

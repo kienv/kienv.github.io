@@ -93,7 +93,7 @@
 
     <Fireflies
       v-if="!showPhotoMode"
-      :enabled="fireflies && !reducedMotion"
+      :enabled="fireflies && !reducedMotion && activeMoodId !== 'day'"
       :px="px"
       :py="py"
       :parallax-enabled="parallaxActive"

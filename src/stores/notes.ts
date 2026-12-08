@@ -77,6 +77,11 @@ export const useNotesStore = defineStore('notes', () => {
     state.value = loaded;
   }
 
+  function resetToDefaults() {
+    state.value = createDefaultNotesState();
+    flush();
+  }
+
   return {
     state,
     flush,
@@ -85,5 +90,6 @@ export const useNotesStore = defineStore('notes', () => {
     setRichHtml,
     setMode,
     reloadFromStorage,
+    resetToDefaults,
   };
 });

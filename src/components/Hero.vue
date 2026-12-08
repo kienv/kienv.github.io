@@ -9,6 +9,8 @@
       @toggle-format="$emit('toggle-format')"
     />
 
+    <p class="tagline">Your calm start to the day — focus, notes and time in one place.</p>
+
     <InfoChips
       :now="now"
       :unit="tempUnit"
@@ -52,6 +54,15 @@ defineEmits<{
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
 }
 
+.tagline {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+
 @media (max-width: 640px) {
   .hero-block {
     gap: 8px;
@@ -61,6 +72,9 @@ defineEmits<{
     font-size: 13px;
     letter-spacing: 0.18em;
     text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
+  }
+  .tagline {
+    font-size: 14px;
   }
 }
 </style>
