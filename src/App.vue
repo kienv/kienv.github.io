@@ -70,6 +70,7 @@
 
           <FocusCard
             v-if="settings.state.showFocus"
+            ref="focusCardRef"
             :accent="palette.accent"
             :reduced-motion="isReducedMotion"
           />
@@ -83,6 +84,7 @@
           />
 
           <SidePanel
+            ref="sidePanelRef"
             :active-panel="settings.state.activePanel"
             :now="now"
             :accent="palette.accent"
@@ -99,11 +101,12 @@
       :timer-running="timerStore.running"
       :timer-text="timerStore.formattedTime"
       :fireflies="settings.state.fireflies"
+      :share-copied="shareCopied"
       @toggle-focus="settings.state.showFocus = !settings.state.showFocus"
       @toggle-quote="settings.state.showQuote = !settings.state.showQuote"
       @toggle-panel="settings.togglePanel($event)"
       @toggle-fireflies="settings.toggleFireflies()"
-      @cycle-scene="cycleSceneMood"
+      @share="handleShare"
       @call-buddy="callBuddy"
     />
 
@@ -157,6 +160,26 @@
           · move your pointer to look around</span
         >
       </template>
+      <span class="caption-sep" aria-hidden="true">·</span>
+      <button type="button" class="caption-btn" @click="shortcutsOpen = true">About</button>
+      <span class="caption-sep" aria-hidden="true">·</span>
+      <a
+        href="https://github.com/kienv/kienv.github.io"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="caption-link"
+      >
+        GitHub
+      </a>
+      <span class="caption-sep" aria-hidden="true">·</span>
+      <a
+        href="https://github.com/kienv/kienv.github.io/issues"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="caption-link"
+      >
+        Feedback
+      </a>
     </footer>
 
     <SettingsDrawer
@@ -164,7 +187,17 @@
       :accent="palette.accent"
       @close="closeSettings"
       @refresh-photos="loadBackgroundPhotos(true)"
+      @replay-intro="replayIntro(true)"
     />
+
+    <OnboardingTour
+      :open="tourOpen"
+      :accent="palette.accent"
+      @complete="finishOnboarding"
+      @skip="finishOnboarding"
+    />
+
+    <ShortcutsModal :open="shortcutsOpen" @close="shortcutsOpen = false" />
 
     <Buddy
       v-if="settings.state.showBuddy"
@@ -181,16 +214,20 @@ import Buddy from '@/components/Buddy.vue';
 import Dock from '@/components/Dock.vue';
 import FocusCard from '@/components/FocusCard.vue';
 import Hero from '@/components/Hero.vue';
+import OnboardingTour from '@/components/OnboardingTour.vue';
 import QuoteCard from '@/components/QuoteCard.vue';
 import RestReminder from '@/components/RestReminder.vue';
 import RestReminderCountdown from '@/components/RestReminderCountdown.vue';
 import SceneBackdrop from '@/components/scene/SceneBackdrop.vue';
 import SettingsDrawer from '@/components/SettingsDrawer.vue';
+import ShortcutsModal from '@/components/ShortcutsModal.vue';
 import SidePanel from '@/components/SidePanel.vue';
 import TopBar from '@/components/TopBar.vue';
 import { useClock } from '@/composables/useClock';
-import { formatGreeting, MOOD_ORDER, useMood } from '@/composables/useMood';
+import { formatGreetingForTime, useMood } from '@/composables/useMood';
 import { useReducedMotion } from '@/composables/useReducedMotion';
+import { hasCompletedOnboarding, markOnboardingCompleted } from '@/services/onboarding';
+import { buildShareUrl, encodeShareHash, parseShareHash } from '@/services/shareLink';
 import { useBackgroundStore } from '@/stores/background';
 import { useSettingsStore } from '@/stores/settings';
 import { useTimerStore } from '@/stores/timer';
@@ -208,22 +245,29 @@ const { activeMoodId, palette, cssVars } = useMood(
 
 const { isReducedMotion } = useReducedMotion(() => settings.state.motionPreference);
 
+const firstVisit = !hasCompletedOnboarding();
 const settingsOpen = ref(false);
-const introPlaying = ref(true);
-const introFinished = ref(false);
+const tourOpen = ref(false);
+const shortcutsOpen = ref(false);
+const shareCopied = ref(false);
+const introPlaying = ref(firstVisit);
+const introFinished = ref(!firstVisit);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
 const buddyRef = ref<InstanceType<typeof Buddy> | null>(null);
+const focusCardRef = ref<InstanceType<typeof FocusCard> | null>(null);
+const sidePanelRef = ref<InstanceType<typeof SidePanel> | null>(null);
 const px = ref(0);
 const py = ref(0);
 let lastMoveAt = 0;
 let introTimer: ReturnType<typeof setTimeout> | null = null;
 let introRestartTimer: ReturnType<typeof setTimeout> | null = null;
+let shareCopyTimer: ReturnType<typeof setTimeout> | null = null;
 const breakReminderOpen = ref(false);
 const breakReminderNow = ref(Date.now());
 const notificationShownFor = ref<number | null>(null);
 let breakReminderTimer: ReturnType<typeof setInterval> | null = null;
 
-const greeting = computed(() => formatGreeting(activeMoodId.value, settings.state.userName));
+const greeting = computed(() => formatGreetingForTime(now.value, settings.state.userName));
 
 const showPhotoMode = computed(
   () =>
@@ -262,14 +306,59 @@ function handleSceneSelect(selection: SceneSelection) {
   }
 }
 
-function cycleSceneMood() {
-  if (settings.state.backgroundMode === 'photos') {
-    backgroundStore.nextPhoto();
-    return;
+function applyHashFromLocation() {
+  if (typeof window === 'undefined') return;
+  const parsed = parseShareHash(window.location.hash);
+  if (parsed) {
+    settings.applyShareConfig(parsed);
   }
-  const idx = MOOD_ORDER.indexOf(activeMoodId.value);
-  const nextMood = MOOD_ORDER[(idx + 1) % MOOD_ORDER.length];
-  settings.setSceneSelection(nextMood);
+}
+
+applyHashFromLocation();
+
+async function handleShare() {
+  if (typeof window === 'undefined') return;
+  const shareConfig = {
+    sceneSelection: settings.state.sceneSelection,
+    showFocus: settings.state.showFocus,
+    showQuote: settings.state.showQuote,
+    activePanel: settings.state.activePanel,
+  };
+  const hash = encodeShareHash(shareConfig);
+  const url = buildShareUrl(shareConfig, window.location.href);
+  try {
+    window.history.replaceState(null, '', hash);
+  } catch {
+    // Ignore history errors in restricted contexts
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+  } catch {
+    // URL hash is still updated in the address bar if clipboard is blocked
+  }
+  shareCopied.value = true;
+  if (shareCopyTimer !== null) clearTimeout(shareCopyTimer);
+  shareCopyTimer = setTimeout(() => {
+    shareCopied.value = false;
+    shareCopyTimer = null;
+  }, 2200);
+}
+
+function finishOnboarding() {
+  markOnboardingCompleted();
+  tourOpen.value = false;
 }
 
 async function callBuddy() {
@@ -285,8 +374,11 @@ function closeSettings() {
   topBarRef.value?.focusSettingsButton();
 }
 
-function replayIntro() {
-  if (isReducedMotion.value) return;
+function replayIntro(includeTour = false) {
+  if (isReducedMotion.value) {
+    if (includeTour) tourOpen.value = true;
+    return;
+  }
   introFinished.value = true;
   introPlaying.value = false;
   if (introTimer !== null) clearTimeout(introTimer);
@@ -299,8 +391,45 @@ function replayIntro() {
       introPlaying.value = false;
       introFinished.value = true;
       introTimer = null;
+      if (includeTour) {
+        tourOpen.value = true;
+      }
     }, 3600);
   }, 20);
+}
+
+async function onGlobalKeyDown(e: KeyboardEvent) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const target = e.target as HTMLElement | null;
+  if (
+    target &&
+    (target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.tagName === 'SELECT' ||
+      target.isContentEditable)
+  ) {
+    return;
+  }
+  if (settingsOpen.value || tourOpen.value) return;
+
+  if (e.key === '?') {
+    e.preventDefault();
+    shortcutsOpen.value = !shortcutsOpen.value;
+    return;
+  }
+  if (shortcutsOpen.value) return;
+
+  if (e.key === 'n' || e.key === 'N') {
+    e.preventDefault();
+    settings.state.activePanel = 'notes';
+    await nextTick();
+    await sidePanelRef.value?.focusNotes();
+  } else if (e.key === 'f' || e.key === 'F') {
+    e.preventDefault();
+    settings.state.showFocus = true;
+    await nextTick();
+    await focusCardRef.value?.focusGoalInput();
+  }
 }
 
 function checkBreakReminder() {
@@ -483,15 +612,24 @@ watch(
 
 onMounted(() => {
   document.addEventListener('visibilitychange', onVisibilityChange);
+  document.addEventListener('keydown', onGlobalKeyDown);
+  window.addEventListener('hashchange', applyHashFromLocation);
   setupBreakReminderTimer();
-  if (isReducedMotion.value) {
+  if (!firstVisit) {
     introPlaying.value = false;
     introFinished.value = true;
+  } else if (isReducedMotion.value) {
+    introPlaying.value = false;
+    introFinished.value = true;
+    tourOpen.value = true;
   } else {
     introTimer = setTimeout(() => {
       introPlaying.value = false;
       introFinished.value = true;
       introTimer = null;
+      if (!hasCompletedOnboarding()) {
+        tourOpen.value = true;
+      }
     }, 3600);
   }
   loadBackgroundPhotos(false);
@@ -501,8 +639,11 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange);
+  document.removeEventListener('keydown', onGlobalKeyDown);
+  window.removeEventListener('hashchange', applyHashFromLocation);
   if (introTimer !== null) clearTimeout(introTimer);
   if (introRestartTimer !== null) clearTimeout(introRestartTimer);
+  if (shareCopyTimer !== null) clearTimeout(shareCopyTimer);
   if (autoBgTimer !== null) clearInterval(autoBgTimer);
   if (autoEffectTimer !== null) clearInterval(autoEffectTimer);
   if (breakReminderTimer !== null) clearInterval(breakReminderTimer);
@@ -609,6 +750,21 @@ onUnmounted(() => {
 
 .caption-link {
   color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.caption-sep {
+  margin: 0 6px;
+  opacity: 0.7;
+}
+
+.caption-btn {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
 }

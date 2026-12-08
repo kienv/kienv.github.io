@@ -358,10 +358,10 @@ onUnmounted(() => {
 }
 
 .popover-close {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 22px;
   background: transparent;
   color: #fff;
   display: grid;

@@ -114,6 +114,26 @@ export function formatGreeting(moodId: MoodId, userName: string): string {
   return `${base}, ${trimmed}`;
 }
 
+/**
+ * Formats greeting from local time of day (morning / afternoon / evening / night),
+ * independent of whichever visual scene is selected.
+ */
+export function formatGreetingForTime(date: Date, userName: string): string {
+  const hour = date.getHours();
+  const trimmed = userName.trim();
+
+  if (hour >= 5 && hour < 12) {
+    return trimmed ? `Good morning, ${trimmed}` : 'Good morning';
+  }
+  if (hour >= 12 && hour < 17) {
+    return trimmed ? `Good afternoon, ${trimmed}` : 'Good afternoon';
+  }
+  if (hour >= 17 && hour < 21) {
+    return trimmed ? `Good evening, ${trimmed}` : 'Good evening';
+  }
+  return trimmed ? `Still up, ${trimmed}?` : 'Still up?';
+}
+
 export function useMood(selection: () => SceneSelection, now: () => Date) {
   const activeMoodId = computed<MoodId>(() => {
     const sel = selection();

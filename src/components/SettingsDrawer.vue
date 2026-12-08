@@ -306,8 +306,8 @@
             </label>
           </section>
 
-          <!-- Account & cross-device sync -->
-          <section class="settings-section">
+          <!-- Account & cross-device sync (shown only when Firebase is configured) -->
+          <section v-if="cloudSync.isConfigured" class="settings-section">
             <h3 class="section-heading">Google account & sync</h3>
             <p class="account-copy">
               Sync your settings, focus history, notes, embeds, and favourites across signed-in
@@ -337,10 +337,6 @@
                 Use cloud data
               </button>
             </div>
-            <p v-if="!cloudSync.isConfigured" class="data-status">
-              Firebase is not configured. Add the project values to <code>.env.local</code> and
-              deploy the Firestore rules.
-            </p>
             <p v-if="cloudSync.errorMessage" class="sync-error" role="alert">
               {{ cloudSync.errorMessage }}
             </p>
@@ -349,7 +345,7 @@
                 v-if="!cloudSync.user"
                 type="button"
                 class="press secondary-btn"
-                :disabled="!cloudSync.isConfigured || cloudSync.status === 'checking'"
+                :disabled="cloudSync.status === 'checking'"
                 @click="cloudSync.signIn()"
               >
                 Continue with Google
@@ -363,6 +359,9 @@
           <!-- Data -->
           <section class="settings-section">
             <h3 class="section-heading">Data & Backup</h3>
+            <p v-if="!cloudSync.user" class="data-status">
+              Your data is stored in this browser only. Export a backup from Data → Export.
+            </p>
             <div class="data-actions">
               <button type="button" class="press secondary-btn" @click="exportJson">
                 Export JSON
@@ -378,11 +377,47 @@
                 aria-label="Import backup JSON file"
                 @change="handleImportFile"
               />
-              <button type="button" class="press danger-btn" @click="resetDefaults">
-                Reset settings
+              <button type="button" class="press danger-btn" @click="resetAllData">
+                Reset
               </button>
             </div>
             <p v-if="dataStatus" class="data-status" role="status">{{ dataStatus }}</p>
+          </section>
+
+          <!-- About & Help -->
+          <section class="settings-section">
+            <h3 class="section-heading">About & Help</h3>
+            <p class="account-copy">
+              Onboard is a calm, local-first start-of-day dashboard and Chrome New Tab extension.
+              No analytics or tracking scripts.
+            </p>
+            <ul class="shortcuts-list">
+              <li><kbd>/</kbd> Focus web search</li>
+              <li><kbd>F</kbd> Focus today’s goal</li>
+              <li><kbd>N</kbd> Open notes</li>
+              <li><kbd>?</kbd> Show keyboard shortcuts</li>
+            </ul>
+            <div class="data-actions">
+              <button type="button" class="press secondary-btn" @click="handleReplayIntro">
+                Replay intro
+              </button>
+              <a
+                href="https://github.com/kienv/kienv.github.io"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="press secondary-btn link-btn"
+              >
+                GitHub repo
+              </a>
+              <a
+                href="https://github.com/kienv/kienv.github.io/issues"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="press secondary-btn link-btn"
+              >
+                Feedback
+              </a>
+            </div>
           </section>
         </div>
       </aside>
@@ -410,6 +445,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: [];
   'refresh-photos': [];
+  'replay-intro': [];
 }>();
 
 const settings = useSettingsStore();
@@ -583,9 +619,20 @@ async function handleImportFile(e: Event) {
   }
 }
 
-function resetDefaults() {
+function resetAllData() {
   settings.resetToDefaults();
-  dataStatus.value = 'Settings reset to defaults.';
+  goal.resetToDefaults();
+  notes.resetToDefaults();
+  embeds.resetToDefaults();
+  quotes.resetToDefaults();
+  search.resetToDefaults();
+  weather.clearLocation();
+  dataStatus.value = 'All local data and settings have been reset.';
+}
+
+function handleReplayIntro() {
+  emit('close');
+  emit('replay-intro');
 }
 </script>
 
@@ -768,5 +815,41 @@ function resetDefaults() {
 .secondary-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.shortcuts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  font-size: 13px;
+  opacity: 0.92;
+}
+
+.shortcuts-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shortcuts-list kbd {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
 </style>

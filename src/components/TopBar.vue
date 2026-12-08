@@ -163,6 +163,7 @@ defineExpose({
   }
   .topbar-actions {
     gap: 6px;
+    max-width: 100%;
   }
 }
 </style>

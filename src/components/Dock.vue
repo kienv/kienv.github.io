@@ -40,6 +40,7 @@ const props = defineProps<{
   timerRunning: boolean;
   timerText: string;
   fireflies: boolean;
+  shareCopied?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -47,7 +48,7 @@ const emit = defineEmits<{
   'toggle-quote': [];
   'toggle-panel': [panel: Exclude<PanelId, null>];
   'toggle-fireflies': [];
-  'cycle-scene': [];
+  share: [];
   'call-buddy': [];
 }>();
 
@@ -62,7 +63,10 @@ const ICONS = {
     'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z',
     'M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',
   ],
-  scene: ['M3 18l6-8 4 5 3-3 5 6z', 'M16 6.5a1.5 1.5 0 1 0 0.01 0'],
+  share: [
+    'M15 8a3 3 0 1 0-2.8-4M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm9 5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+    'M8.6 13.5l6.8 3.9M15.4 6.6L8.6 10.5',
+  ],
   buddy: [
     'M12 7a7 7 0 1 0 0 14a7 7 0 0 0 0-14Z',
     'M12 7c0-2.5 1.8-4 4-4c0 2.2-1.5 4-4 4M9.5 13h.01M14.5 13h.01M9.5 16a3 3 0 0 0 5 0',
@@ -134,13 +138,14 @@ const items = computed(() => [
     action: () => emit('toggle-fireflies'),
   },
   {
-    id: 'scene',
-    label: 'Scene',
-    on: false,
+    id: 'share',
+    label: props.shareCopied ? 'Copied!' : 'Share',
+    ariaLabel: 'Copy shareable link',
+    on: Boolean(props.shareCopied),
     hasPressed: false,
-    d1: ICONS.scene[0],
-    d2: ICONS.scene[1],
-    action: () => emit('cycle-scene'),
+    d1: ICONS.share[0],
+    d2: ICONS.share[1],
+    action: () => emit('share'),
   },
   {
     id: 'buddy',

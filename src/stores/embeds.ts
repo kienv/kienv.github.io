@@ -115,6 +115,11 @@ export const useEmbedsStore = defineStore('embeds', () => {
     state.value = readStorage(STORAGE_KEYS.embeds, createDefaultEmbedsState(), 2);
   }
 
+  function resetToDefaults() {
+    state.value = createDefaultEmbedsState();
+    flush();
+  }
+
   return {
     state,
     flush,
@@ -126,5 +131,6 @@ export const useEmbedsStore = defineStore('embeds', () => {
     nextEmbed,
     prevEmbed,
     reloadFromStorage,
+    resetToDefaults,
   };
 });

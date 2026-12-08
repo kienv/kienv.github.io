@@ -14,12 +14,30 @@
               ? { background: accent, color: '#14122b', borderColor: accent }
               : { background: 'transparent' }
           "
-          @click="timerStore.setPresetMinutes(mins)"
+          @click="selectPreset(mins)"
         >
           {{ mins }} min
         </button>
       </div>
     </div>
+
+    <form class="custom-timer-form" @submit.prevent="applyCustomDuration">
+      <label for="custom-timer-minutes" class="custom-timer-label">Custom (min)</label>
+      <input
+        id="custom-timer-minutes"
+        v-model="customMinutesInput"
+        type="number"
+        min="1"
+        max="180"
+        step="1"
+        inputmode="numeric"
+        placeholder="e.g. 40"
+        class="custom-timer-input"
+        @input="customError = ''"
+      />
+      <button type="submit" class="press custom-timer-btn">Set</button>
+    </form>
+    <p v-if="customError" class="timer-error" role="alert">{{ customError }}</p>
 
     <div class="timer-body">
       <div class="timer-ring-wrap">
@@ -70,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue';
 import { TIMER_PRESETS, useTimerStore } from '@/stores/timer';
 
 defineProps<{
@@ -77,6 +96,24 @@ defineProps<{
 }>();
 
 const timerStore = useTimerStore();
+const customMinutesInput = ref('');
+const customError = ref('');
+
+function selectPreset(mins: (typeof TIMER_PRESETS)[number]) {
+  customError.value = '';
+  timerStore.setPresetMinutes(mins);
+}
+
+function applyCustomDuration() {
+  const parsed = Number(customMinutesInput.value);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 180) {
+    customError.value = 'Enter a whole number from 1 to 180 minutes.';
+    return;
+  }
+  customError.value = '';
+  timerStore.setDurationMinutes(parsed);
+  customMinutesInput.value = '';
+}
 </script>
 
 <style scoped>
@@ -103,7 +140,50 @@ const timerStore = useTimerStore();
 
 .timer-presets {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
+}
+
+.custom-timer-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.custom-timer-label {
+  font-size: 13px;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+.custom-timer-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 15px;
+}
+
+.custom-timer-btn {
+  min-width: 56px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 22px;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.timer-error {
+  margin: 0;
+  font-size: 13px;
+  color: #ffd1d1;
 }
 
 .preset-btn {

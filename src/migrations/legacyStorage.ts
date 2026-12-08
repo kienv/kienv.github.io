@@ -3,6 +3,8 @@ import type { CompletedGoalEntry, EmbedItem } from '@/types/onboard';
 
 export const STORAGE_KEYS = {
   migrated: 'onboard:v2:migrated',
+  onboarded: 'onboard:v2:onboarded',
+  demoSeeded: 'onboard:v2:demo-seeded',
   settings: 'onboard:v2:settings',
   goal: 'onboard:v2:goal',
   notes: 'onboard:v2:notes',
