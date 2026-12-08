@@ -428,6 +428,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { exportAllData, importAllData } from '@/migrations/legacyStorage';
+import { clearAllGameSaves, notifyGameSavesImported } from '@/services/gameSaves';
 import { useEmbedsStore } from '@/stores/embeds';
 import { useCloudSyncStore } from '@/stores/cloudSync';
 import { useGoalStore } from '@/stores/goal';
@@ -611,6 +612,7 @@ async function handleImportFile(e: Event) {
     quotes.reloadFromStorage();
     search.reloadFromStorage();
     weather.reloadFromStorage();
+    notifyGameSavesImported();
     dataStatus.value = `Imported ${res.imported.length} sections.`;
   } catch {
     dataStatus.value = 'Invalid backup file.';
@@ -627,6 +629,7 @@ function resetAllData() {
   quotes.resetToDefaults();
   search.resetToDefaults();
   weather.clearLocation();
+  clearAllGameSaves();
   dataStatus.value = 'All local data and settings have been reset.';
 }
 

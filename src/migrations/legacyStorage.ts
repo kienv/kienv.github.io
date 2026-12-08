@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
   search: 'onboard:v2:search',
   weatherCache: 'onboard:v2:weather-cache',
   bgCache: 'onboard:v2:bg-cache',
+  match3: 'onboard:v2:games:match3',
 } as const;
 
 export const LEGACY_KEYS = [
@@ -243,6 +244,7 @@ const EXPORTABLE_KEYS = [
   STORAGE_KEYS.quotes,
   STORAGE_KEYS.weather,
   STORAGE_KEYS.search,
+  STORAGE_KEYS.match3,
 ];
 
 export function exportAllData(storage: Storage = window.localStorage): OnboardExportBundle {

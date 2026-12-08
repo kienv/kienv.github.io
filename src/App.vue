@@ -95,6 +95,7 @@
     </div>
 
     <Dock
+      ref="dockRef"
       :show-focus="settings.state.showFocus"
       :show-quote="settings.state.showQuote"
       :active-panel="settings.state.activePanel"
@@ -102,9 +103,11 @@
       :timer-text="timerStore.formattedTime"
       :fireflies="settings.state.fireflies"
       :share-copied="shareCopied"
+      :show-games="gamesOpen"
       @toggle-focus="settings.state.showFocus = !settings.state.showFocus"
       @toggle-quote="settings.state.showQuote = !settings.state.showQuote"
       @toggle-panel="settings.togglePanel($event)"
+      @toggle-games="gamesOpen = !gamesOpen"
       @toggle-fireflies="settings.toggleFireflies()"
       @share="handleShare"
       @call-buddy="callBuddy"
@@ -199,6 +202,13 @@
 
     <ShortcutsModal :open="shortcutsOpen" @close="shortcutsOpen = false" />
 
+    <GamesOverlay
+      v-if="gamesOpen"
+      :accent="palette.accent"
+      :reduced-motion="isReducedMotion"
+      @close="closeGames"
+    />
+
     <Buddy
       v-if="settings.state.showBuddy"
       ref="buddyRef"
@@ -209,7 +219,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import Buddy from '@/components/Buddy.vue';
 import Dock from '@/components/Dock.vue';
 import FocusCard from '@/components/FocusCard.vue';
@@ -233,6 +243,8 @@ import { useSettingsStore } from '@/stores/settings';
 import { useTimerStore } from '@/stores/timer';
 import type { LegacyEffectType, SceneSelection } from '@/types/onboard';
 
+const GamesOverlay = defineAsyncComponent(() => import('@/components/GamesOverlay.vue'));
+
 const settings = useSettingsStore();
 const timerStore = useTimerStore();
 const backgroundStore = useBackgroundStore();
@@ -249,10 +261,12 @@ const firstVisit = !hasCompletedOnboarding();
 const settingsOpen = ref(false);
 const tourOpen = ref(false);
 const shortcutsOpen = ref(false);
+const gamesOpen = ref(false);
 const shareCopied = ref(false);
 const introPlaying = ref(firstVisit);
 const introFinished = ref(!firstVisit);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
+const dockRef = ref<InstanceType<typeof Dock> | null>(null);
 const buddyRef = ref<InstanceType<typeof Buddy> | null>(null);
 const focusCardRef = ref<InstanceType<typeof FocusCard> | null>(null);
 const sidePanelRef = ref<InstanceType<typeof SidePanel> | null>(null);
@@ -374,6 +388,11 @@ function closeSettings() {
   topBarRef.value?.focusSettingsButton();
 }
 
+function closeGames() {
+  gamesOpen.value = false;
+  dockRef.value?.focusGamesButton();
+}
+
 function replayIntro(includeTour = false) {
   if (isReducedMotion.value) {
     if (includeTour) tourOpen.value = true;
@@ -410,7 +429,7 @@ async function onGlobalKeyDown(e: KeyboardEvent) {
   ) {
     return;
   }
-  if (settingsOpen.value || tourOpen.value) return;
+  if (settingsOpen.value || tourOpen.value || gamesOpen.value) return;
 
   if (e.key === '?') {
     e.preventDefault();

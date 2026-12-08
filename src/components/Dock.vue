@@ -3,6 +3,7 @@
     <button
       v-for="item in items"
       :key="item.id"
+      :ref="(el) => setBtnRef(item.id, el)"
       type="button"
       class="press dockbtn dock-btn"
       :aria-label="item.ariaLabel"
@@ -30,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, type ComponentPublicInstance } from 'vue';
 import type { PanelId } from '@/types/onboard';
 
 const props = defineProps<{
@@ -41,16 +42,34 @@ const props = defineProps<{
   timerText: string;
   fireflies: boolean;
   shareCopied?: boolean;
+  showGames?: boolean;
 }>();
 
 const emit = defineEmits<{
   'toggle-focus': [];
   'toggle-quote': [];
   'toggle-panel': [panel: Exclude<PanelId, null>];
+  'toggle-games': [];
   'toggle-fireflies': [];
   share: [];
   'call-buddy': [];
 }>();
+
+const buttonRefs = new Map<string, HTMLButtonElement>();
+
+function setBtnRef(id: string, el: Element | ComponentPublicInstance | null) {
+  if (el instanceof HTMLButtonElement) {
+    buttonRefs.set(id, el);
+  } else {
+    buttonRefs.delete(id);
+  }
+}
+
+function focusGamesButton() {
+  buttonRefs.get('games')?.focus();
+}
+
+defineExpose({ focusGamesButton });
 
 const ICONS = {
   focus: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18Z', 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8Z'],
@@ -59,6 +78,10 @@ const ICONS = {
   embed: ['M8 8l-4 4 4 4M16 8l4 4-4 4', 'M13.5 6l-3 12'],
   timer: ['M12 21a8 8 0 1 0 0-16a8 8 0 0 0 0 16Z', 'M12 8v4l3 2M10 2h4'],
   breathe: ['M3 9c3 0 3-3 6-3s3 3 6 3 3-3 6-3', 'M3 17c3 0 3-3 6-3s3 3 6 3 3-3 6-3'],
+  games: [
+    'M4 5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5Zm9 0a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V5Z',
+    'M4 14a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5Zm12.5-1l3.5 3.5-3.5 3.5-3.5-3.5 3.5-3.5Z',
+  ],
   fly: [
     'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z',
     'M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',
@@ -127,6 +150,16 @@ const items = computed(() => [
     d1: ICONS.breathe[0],
     d2: ICONS.breathe[1],
     action: () => emit('toggle-panel', 'breathe'),
+  },
+  {
+    id: 'games',
+    label: 'Games',
+    ariaLabel: 'Games',
+    on: Boolean(props.showGames),
+    hasPressed: true,
+    d1: ICONS.games[0],
+    d2: ICONS.games[1],
+    action: () => emit('toggle-games'),
   },
   {
     id: 'fly',
