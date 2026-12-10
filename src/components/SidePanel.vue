@@ -7,7 +7,7 @@
     :aria-label="panelAriaLabel"
   >
     <NotesPanel v-if="activePanel === 'notes'" ref="notesPanelRef" />
-    <TimerPanel v-else-if="activePanel === 'timer'" :accent="accent" />
+    <TimerPanel v-else-if="activePanel === 'timer'" ref="timerPanelRef" :accent="accent" />
     <BreathePanel
       v-else-if="activePanel === 'breathe'"
       :now="now"
@@ -42,13 +42,19 @@ const props = defineProps<{
 
 const embedsStore = useEmbedsStore();
 const notesPanelRef = ref<InstanceType<typeof NotesPanel> | null>(null);
+const timerPanelRef = ref<InstanceType<typeof TimerPanel> | null>(null);
 
 async function focusNotes() {
   await nextTick();
   await notesPanelRef.value?.focusInput();
 }
 
-defineExpose({ focusNotes });
+async function focusRest() {
+  await nextTick();
+  await timerPanelRef.value?.focusRest();
+}
+
+defineExpose({ focusNotes, focusRest });
 
 const hasKeepRunning = computed(() => embedsStore.state.items.some((item) => item.keepRunning));
 

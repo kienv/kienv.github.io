@@ -9,6 +9,9 @@ import {
   ensurePlayableBoard,
   findMatches,
   findValidMoves,
+  didCompleteLevel,
+  getLevelTarget,
+  getNextLevel,
   hasValidMoves,
   isValidMove,
   reshuffleBoard,
@@ -46,6 +49,13 @@ function makeDeadlockBoard(): Board {
 }
 
 describe('Match-3 pure game logic', () => {
+  it('defines per-level targets and detects level completion', () => {
+    expect(getLevelTarget(1)).toBe(300);
+    expect(getLevelTarget(2)).toBe(450);
+    expect(getNextLevel(1)).toBe(2);
+    expect(didCompleteLevel(299, 300)).toBe(false);
+    expect(didCompleteLevel(300, 300)).toBe(true);
+  });
   it('creates a valid 8x8 initial board with no immediate matches and at least one valid move', () => {
     const board = createInitialBoard();
     expect(board).toHaveLength(BOARD_SIZE);
@@ -349,5 +359,23 @@ describe('Match-3 save & restore', () => {
     expect(window.localStorage.getItem(STORAGE_KEYS.match3)).toBeNull();
     expect(store.state.bestScore).toBe(0);
     expect(store.state.gamesPlayed).toBe(0);
+  });
+
+  it('advances levels when the per-level score target is reached', () => {
+    const store = useMatch3Store();
+    store.state.level = 1;
+    store.state.levelScore = 280;
+    store.state.levelTargetScore = 300;
+
+    const completed = store.recordMove({
+      board: createInitialBoard(),
+      scoreDelta: 30,
+      matchedCount: 3,
+    });
+
+    expect(completed).toBe(1);
+    expect(store.state.level).toBe(2);
+    expect(store.state.levelScore).toBe(0);
+    expect(store.state.levelTargetScore).toBe(450);
   });
 });

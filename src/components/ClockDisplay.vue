@@ -73,7 +73,7 @@ const tickAnim = computed(() => {
 }
 
 .clock-digits {
-  font-size: clamp(120px, 14.5vw, 208px);
+  font-size: clamp(104px, 12vw, 176px);
   letter-spacing: -0.02em;
 }
 
@@ -110,7 +110,7 @@ const tickAnim = computed(() => {
     text-shadow: 0 6px 40px rgba(0, 0, 0, 0.28);
   }
   .clock-digits {
-    font-size: clamp(72px, 24vw, 112px);
+    font-size: clamp(64px, 17vw, 92px);
   }
   .clock-ampm {
     font-size: clamp(20px, 7vw, 28px);

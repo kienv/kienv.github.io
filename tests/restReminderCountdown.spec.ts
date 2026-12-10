@@ -27,4 +27,13 @@ describe('rest reminder countdown', () => {
 
     expect(wrapper.text()).toContain('00:12');
   });
+
+  it('emits open-rest when tapped', async () => {
+    const wrapper = mount(RestReminderCountdown, {
+      props: { remainingMs: 60_000 },
+    });
+
+    await wrapper.trigger('click');
+    expect(wrapper.emitted('open-rest')).toHaveLength(1);
+  });
 });

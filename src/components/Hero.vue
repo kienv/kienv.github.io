@@ -65,7 +65,7 @@ defineEmits<{
 
 @media (max-width: 640px) {
   .hero-block {
-    gap: 8px;
+    gap: 6px;
     margin-top: 4px;
   }
   .greeting {

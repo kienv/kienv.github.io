@@ -253,6 +253,15 @@
                 {{ breakReminderIntervalError }}
               </p>
             </label>
+            <label v-if="settings.state.breakReminderEnabled" class="field">
+              <span>Next rest at</span>
+              <input
+                v-model="breakReminderNextAtInput"
+                type="datetime-local"
+                class="field-select"
+                @change="setBreakReminderNextAt"
+              />
+            </label>
             <p class="data-status">
               In-app reminders appear while Onboard is open and when you return to its tab. The
               countdown stays visible on screen. With permission, browser notifications can alert
@@ -464,6 +473,7 @@ const fileInputRef = ref<HTMLInputElement | null>(null);
 const dataStatus = ref('');
 const breakReminderMinutesInput = ref<number | string>(settings.state.breakReminderMinutes);
 const breakReminderIntervalError = ref('');
+const breakReminderNextAtInput = ref(formatBreakReminderDate(settings.state.breakReminderNextAt));
 const notificationPermission = ref<NotificationPermission | 'unsupported'>('unsupported');
 const notificationRequesting = ref(false);
 const notificationError = ref('');
@@ -509,6 +519,22 @@ function setBreakReminderEnabled(event: Event) {
   settings.setBreakReminderEnabled((event.currentTarget as HTMLInputElement).checked);
 }
 
+function formatBreakReminderDate(timestamp: number | null): string {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function setBreakReminderNextAt(event: Event) {
+  const value = (event.currentTarget as HTMLInputElement).value;
+  if (!value) return;
+  const timestamp = new Date(value).getTime();
+  if (Number.isFinite(timestamp)) {
+    settings.scheduleBreakReminder(timestamp);
+  }
+}
+
 function setBreakReminderMinutes(event: Event) {
   const minutes = Number((event.currentTarget as HTMLInputElement).value);
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
@@ -552,6 +578,13 @@ watch(
   (minutes) => {
     breakReminderMinutesInput.value = minutes;
     breakReminderIntervalError.value = '';
+  },
+);
+
+watch(
+  () => settings.state.breakReminderNextAt,
+  (nextAt) => {
+    breakReminderNextAtInput.value = formatBreakReminderDate(nextAt);
   },
 );
 

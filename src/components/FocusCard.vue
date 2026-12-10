@@ -487,8 +487,10 @@ onUnmounted(() => {
 
 .step-label {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.35;
 }
 
 .step-label-done {
@@ -595,6 +597,10 @@ onUnmounted(() => {
   }
   .goal-input {
     font-size: 22px;
+  }
+  .steps-list {
+    max-height: 132px;
+    overflow: hidden;
   }
   .progress-row {
     gap: 12px;

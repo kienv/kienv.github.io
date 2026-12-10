@@ -2,6 +2,10 @@
   <div class="match3-root" :data-reduced-motion="reducedMotion ? 'true' : 'false'">
     <div class="match3-hud">
       <div class="match3-metrics" aria-label="Current game score and moves">
+        <div class="metric-pill level-pill">
+          <span class="metric-label">Level {{ store.state.level ?? 1 }}</span>
+          <strong class="metric-value">{{ store.state.levelScore ?? 0 }} / {{ store.state.levelTargetScore ?? 300 }}</strong>
+        </div>
         <div class="metric-pill">
           <span class="metric-label">Score</span>
           <strong class="metric-value">{{ store.state.score }}</strong>
@@ -55,13 +59,21 @@
       </div>
     </div>
 
+    <div v-if="levelComplete" class="level-celebration" role="status" aria-live="polite">
+      <div v-if="!reducedMotion" class="level-confetti" aria-hidden="true">
+        <span v-for="piece in levelConfetti" :key="piece.id" :style="piece.style" />
+      </div>
+      <strong>Level {{ levelComplete }} complete!</strong>
+      <span>On to level {{ (store.state.level ?? 1) }} — at your own pace.</span>
+    </div>
+
     <div
       ref="boardRef"
       role="grid"
       aria-label="Calm Match 8 by 8 puzzle board"
       class="match3-board"
       @pointermove="onBoardPointerMove"
-      @pointerup="clearDrag"
+      @pointerup="onBoardPointerUp"
       @pointerleave="clearDrag"
       @pointercancel="clearDrag"
     >
@@ -247,10 +259,20 @@ const isAnimating = ref(false);
 const invalidPair = ref<[Coord, Coord] | null>(null);
 const cascadeBadge = ref('');
 const statusText = ref('Swap two adjacent tiles to match 3 or more.');
+const levelComplete = ref<number | null>(null);
+const levelConfetti = Array.from({ length: 16 }, (_, id) => ({
+  id,
+  style: {
+    left: `${4 + ((id * 19) % 92)}%`,
+    animationDelay: `${(id % 5) * 70}ms`,
+    background: ['#ffd17a', '#7be3b5', '#8ab8ff', '#ff9ec4', '#c7a8ff'][id % 5],
+  },
+}));
 const tileElements = new Map<string, HTMLButtonElement>();
 const activeTimers = new Set<ReturnType<typeof setTimeout>>();
 
 let dragStart: { row: number; col: number; x: number; y: number } | null = null;
+const draggedTile = ref<{ row: number; col: number; dx: number; dy: number } | null>(null);
 let suppressNextClick = false;
 let isUnmounted = false;
 
@@ -268,6 +290,13 @@ function setTileRef(row: number, col: number, el: Element | ComponentPublicInsta
 }
 
 function tilePositionStyle(tile: DisplayTile): Record<string, string> {
+  const drag = draggedTile.value;
+  if (drag && drag.row === tile.row && drag.col === tile.col) {
+    return {
+      transform: `translate3d(calc(${tile.col * 100}% + ${drag.dx}px), calc(${tile.row * 100}% + ${drag.dy}px), 0)`,
+      zIndex: '4',
+    };
+  }
   return {
     transform: `translate3d(${tile.col * 100}%, ${tile.row * 100}%, 0)`,
   };
@@ -349,11 +378,14 @@ async function attemptSwap(a: Coord, b: Coord) {
   if (!resolution.valid) return;
 
   // Persist settled board & stats immediately (debounced <= 300ms) so closing tab never loses progress
-  store.recordMove({
+  const completedLevel = store.recordMove({
     board: resolution.finalBoard,
     scoreDelta: resolution.totalScore,
     matchedCount: resolution.totalCleared,
   });
+  if (completedLevel !== null) {
+    levelComplete.value = completedLevel;
+  }
 
   if (props.reducedMotion) {
     if (store.state.soundEnabled) {
@@ -368,7 +400,7 @@ async function attemptSwap(a: Coord, b: Coord) {
 
   isAnimating.value = true;
   swapDisplayTiles(a, b);
-  await waitMs(170);
+  await waitMs(150);
   if (isUnmounted) return;
 
   for (let i = 0; i < resolution.steps.length; i++) {
@@ -386,7 +418,7 @@ async function attemptSwap(a: Coord, b: Coord) {
     }
     cascadeBadge.value = i > 0 ? `Cascade ×${i + 1}` : '';
 
-    await waitMs(170);
+    await waitMs(150);
     if (isUnmounted) return;
 
     // Build next display tile list with drop positions so existing tiles glide down
@@ -440,7 +472,7 @@ async function attemptSwap(a: Coord, b: Coord) {
       }
     }
 
-    await waitMs(220);
+    await waitMs(180);
     if (isUnmounted) return;
   }
 
@@ -488,33 +520,47 @@ function onTileClick(row: number, col: number) {
 function onTilePointerDown(e: PointerEvent, row: number, col: number) {
   if (isAnimating.value || e.button > 0) return;
   dragStart = { row, col, x: e.clientX, y: e.clientY };
+  draggedTile.value = { row, col, dx: 0, dy: 0 };
+  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 }
 
 function onBoardPointerMove(e: PointerEvent) {
   if (!dragStart || isAnimating.value) return;
   const dx = e.clientX - dragStart.x;
   const dy = e.clientY - dragStart.y;
-  const threshold = 18;
-  if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
-
-  const origin = { row: dragStart.row, col: dragStart.col };
-  dragStart = null;
-  suppressNextClick = true;
-
-  let target: Coord;
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    target = { row: origin.row, col: origin.col + (dx > 0 ? 1 : -1) };
-  } else {
-    target = { row: origin.row + (dy > 0 ? 1 : -1), col: origin.col };
-  }
-
-  if (areAdjacent(origin, target)) {
-    void attemptSwap(origin, target);
+  if (draggedTile.value) {
+    draggedTile.value.dx = dx;
+    draggedTile.value.dy = dy;
   }
 }
 
 function clearDrag() {
   dragStart = null;
+  draggedTile.value = null;
+}
+
+function onBoardPointerUp(e: PointerEvent) {
+  if (!dragStart) {
+    clearDrag();
+    return;
+  }
+  const dx = e.clientX - dragStart.x;
+  const dy = e.clientY - dragStart.y;
+  const threshold = 18;
+  if (Math.abs(dx) >= threshold || Math.abs(dy) >= threshold) {
+    const origin = { row: dragStart.row, col: dragStart.col };
+    suppressNextClick = true;
+    const target: Coord =
+      Math.abs(dx) >= Math.abs(dy)
+        ? { row: origin.row, col: origin.col + (dx > 0 ? 1 : -1) }
+        : { row: origin.row + (dy > 0 ? 1 : -1), col: origin.col };
+    clearDrag();
+    if (areAdjacent(origin, target)) {
+      void attemptSwap(origin, target);
+    }
+  } else {
+    clearDrag();
+  }
 }
 
 async function moveCursor(nextRow: number, nextCol: number) {
@@ -565,6 +611,7 @@ function handleNewGame() {
   invalidPair.value = null;
   cascadeBadge.value = '';
   selected.value = null;
+  levelComplete.value = null;
   store.startNewGame();
   tiles.value = makeDisplayTiles(store.state.board);
   statusText.value = 'Fresh board ready whenever you are.';
@@ -576,6 +623,7 @@ function handleResetGame() {
   invalidPair.value = null;
   cascadeBadge.value = '';
   selected.value = null;
+  levelComplete.value = null;
   store.resetAll();
   tiles.value = makeDisplayTiles(store.state.board);
   statusText.value = 'Saved game and stats cleared.';
@@ -657,6 +705,52 @@ onUnmounted(() => {
   font-variant-numeric: tabular-nums;
 }
 
+.level-pill {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.level-celebration {
+  position: relative;
+  width: min(100%, 400px);
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  text-align: center;
+  animation: level-win 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.level-celebration strong {
+  font-size: 16px;
+}
+
+.level-celebration span {
+  font-size: 12px;
+  opacity: 0.82;
+}
+
+.level-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.level-confetti span {
+  position: absolute;
+  top: -8px;
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: level-confetti-fall 900ms ease-out forwards;
+}
+
 .cascade-badge {
   padding: 4px 10px;
   border-radius: 999px;
@@ -725,12 +819,8 @@ onUnmounted(() => {
   display: grid;
   place-items: stretch;
   transition:
-    transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 170ms ease;
-}
-
-.tile-btn:active {
-  transform: none;
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 140ms ease;
 }
 
 .tile-btn:focus-visible {
@@ -813,9 +903,40 @@ onUnmounted(() => {
   opacity: 0.45;
 }
 
+@keyframes level-win {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes level-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(62px) rotate(180deg);
+  }
+}
+
 .match3-root[data-reduced-motion='true'] .tile-btn,
 .match3-root[data-reduced-motion='true'] .tile-face {
   transition: none !important;
+}
+
+.match3-root[data-reduced-motion='true'] .level-celebration,
+.match3-root[data-reduced-motion='true'] .level-confetti {
+  animation: none !important;
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

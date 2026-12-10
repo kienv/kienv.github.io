@@ -3,6 +3,19 @@ export const TILE_TYPE_COUNT = 6;
 export const POINTS_PER_TILE = 10;
 export const CASCADE_BONUS_STEP = 15;
 
+export function getLevelTarget(level: number): number {
+  const safeLevel = Math.max(1, Math.floor(level));
+  return 300 + (safeLevel - 1) * 150;
+}
+
+export function didCompleteLevel(levelScore: number, target: number): boolean {
+  return levelScore >= target;
+}
+
+export function getNextLevel(level: number): number {
+  return Math.max(1, Math.floor(level) + 1);
+}
+
 export type TileType = 0 | 1 | 2 | 3 | 4 | 5;
 export type Board = TileType[][];
 

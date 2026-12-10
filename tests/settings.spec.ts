@@ -63,4 +63,11 @@ describe('rest reminder settings', () => {
     settings.setBreakReminderEnabled(false);
     expect(settings.state.breakReminderNextAt).toBeNull();
   });
+
+  it('can reschedule the next rest time directly', () => {
+    const settings = useSettingsStore();
+    settings.setBreakReminderEnabled(true);
+    settings.scheduleBreakReminder(9_000_000);
+    expect(settings.state.breakReminderNextAt).toBe(9_000_000);
+  });
 });

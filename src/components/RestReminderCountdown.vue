@@ -1,9 +1,10 @@
 <template>
-  <div
+  <button
+    type="button"
     class="rest-countdown"
     :data-tone="tone"
-    role="timer"
     :aria-label="`Next rest in ${timeLeft}`"
+    @click="$emit('open-rest')"
   >
     <svg
       width="18"
@@ -22,7 +23,7 @@
     <span
       >Next rest in <strong>{{ timeLeft }}</strong></span
     >
-  </div>
+  </button>
 </template>
 
 <script setup lang="ts">
@@ -30,6 +31,10 @@ import { computed } from 'vue';
 
 const props = defineProps<{
   remainingMs: number;
+}>();
+
+defineEmits<{
+  'open-rest': [];
 }>();
 
 const timeLeft = computed(() => {
@@ -57,7 +62,7 @@ const tone = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  min-height: 40px;
+  min-height: 44px;
   margin-top: -22px;
   padding: 0 15px;
   border: 1px solid currentColor;

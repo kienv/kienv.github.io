@@ -47,6 +47,7 @@
       <RestReminderCountdown
         v-if="settings.state.breakReminderEnabled && settings.state.breakReminderNextAt !== null"
         :remaining-ms="breakReminderRemainingMs"
+        @open-rest="openRestSettings"
       />
 
       <RestReminder
@@ -294,6 +295,12 @@ const breakReminderRemainingMs = computed(() => {
   const nextAt = settings.state.breakReminderNextAt;
   return nextAt === null ? 0 : Math.max(0, nextAt - breakReminderNow.value);
 });
+
+async function openRestSettings() {
+  settings.state.activePanel = 'timer';
+  await nextTick();
+  await sidePanelRef.value?.focusRest();
+}
 
 function onPointerMove(e: MouseEvent) {
   if (!settings.state.parallax || isReducedMotion.value) return;

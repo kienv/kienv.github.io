@@ -16,6 +16,7 @@ import { MOOD_PALETTES } from '@/composables/useMood';
 import { seedFirstVisitDemoData } from '@/services/onboarding';
 import { useGoalStore } from '@/stores/goal';
 import { useNotesStore } from '@/stores/notes';
+import { useSettingsStore } from '@/stores/settings';
 import { useTimerStore } from '@/stores/timer';
 import { useWeatherStore } from '@/stores/weather';
 
@@ -157,6 +158,23 @@ describe('UI fixes, widgets, onboarding, and carry-over', () => {
     await wrapper.get('#custom-timer-minutes').setValue('999');
     await wrapper.get('.custom-timer-form').trigger('submit');
     expect(wrapper.find('.timer-error').text()).toContain('1 to 180');
+  });
+
+  it('shows and updates rest settings inside TimerPanel', async () => {
+    const settings = useSettingsStore();
+    settings.setBreakReminderEnabled(true);
+    const wrapper = mount(TimerPanel, {
+      props: { accent: '#ffb26b' },
+    });
+
+    expect(wrapper.find('.rest-section').text()).toContain('Next rest');
+    await wrapper.get('.rest-input-group input').setValue('30');
+    await wrapper.get('.rest-input-group input').trigger('change');
+    expect(settings.state.breakReminderMinutes).toBe(30);
+
+    const nextAt = Date.now() + 30 * 60 * 1000;
+    settings.scheduleBreakReminder(nextAt);
+    expect(settings.state.breakReminderNextAt).toBe(nextAt);
   });
 
   it('removes duplicate Scene dock button and exposes Share button', async () => {

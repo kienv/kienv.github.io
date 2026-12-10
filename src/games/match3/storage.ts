@@ -5,11 +5,12 @@ import {
   createInitialBoard,
   ensurePlayableBoard,
   findMatches,
+  getLevelTarget,
   isValidBoard,
   type Board,
 } from '@/games/match3/logic';
 
-export const MATCH3_SAVE_VERSION = 1;
+export const MATCH3_SAVE_VERSION = 2;
 export { MATCH3_RESET_EVENT };
 
 export interface Match3SavedData {
@@ -22,6 +23,9 @@ export interface Match3SavedData {
   lastPlayedAt: number | null;
   soundEnabled: boolean;
   hasStartedCurrentGame: boolean;
+  level?: number;
+  levelScore?: number;
+  levelTargetScore?: number;
 }
 
 export interface Match3StorageEnvelope {
@@ -48,6 +52,9 @@ export function createDefaultMatch3State(rng: () => number = Math.random): Match
     lastPlayedAt: null,
     soundEnabled: false,
     hasStartedCurrentGame: false,
+    level: 1,
+    levelScore: 0,
+    levelTargetScore: 300,
   };
 }
 
@@ -61,7 +68,11 @@ export function parseMatch3Save(
 
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || parsed.version !== MATCH3_SAVE_VERSION || !isRecord(parsed.data)) {
+    if (
+      !isRecord(parsed) ||
+      (parsed.version !== 1 && parsed.version !== MATCH3_SAVE_VERSION) ||
+      !isRecord(parsed.data)
+    ) {
       return { state: createDefaultMatch3State(rng), restored: false };
     }
 
@@ -93,6 +104,15 @@ export function parseMatch3Save(
     const soundEnabled = typeof d.soundEnabled === 'boolean' ? d.soundEnabled : false;
     const hasStartedCurrentGame =
       typeof d.hasStartedCurrentGame === 'boolean' ? d.hasStartedCurrentGame : d.moves > 0;
+    const level =
+      isNonNegativeInt(d.level) && d.level >= 1 ? d.level : 1;
+    const levelTargetScore =
+      isNonNegativeInt(d.levelTargetScore) && d.levelTargetScore > 0
+        ? d.levelTargetScore
+        : getLevelTarget(level);
+    const levelScore = isNonNegativeInt(d.levelScore)
+      ? d.levelScore
+      : d.score % levelTargetScore;
 
     const cloned = cloneBoard(d.board);
     // Keep the exact saved board unless it somehow became unplayable with zero moves
@@ -110,6 +130,9 @@ export function parseMatch3Save(
         lastPlayedAt,
         soundEnabled,
         hasStartedCurrentGame,
+        level,
+        levelScore,
+        levelTargetScore,
       },
       restored: true,
     };

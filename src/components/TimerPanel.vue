@@ -1,7 +1,8 @@
 <template>
   <div class="rise2 timer-panel">
-    <div class="timer-header">
-      <span class="timer-title">Focus timer</span>
+    <section class="timer-section" aria-labelledby="focus-timer-title">
+      <div class="timer-header">
+      <span id="focus-timer-title" class="timer-title">Focus timer</span>
       <div role="group" aria-label="Session length" class="timer-presets">
         <button
           v-for="mins in TIMER_PRESETS"
@@ -83,21 +84,135 @@
       </div>
     </div>
 
-    <div class="timer-note">{{ timerStore.statusNote }}</div>
+      <div class="timer-note">{{ timerStore.statusNote }}</div>
+    </section>
+
+    <section ref="restSectionRef" class="timer-section rest-section" aria-labelledby="next-rest-title">
+      <div class="rest-title-row">
+        <span id="next-rest-title" class="timer-title">Next rest</span>
+        <label class="rest-toggle">
+          <input
+            type="checkbox"
+            :checked="settings.state.breakReminderEnabled"
+            @change="setRestEnabled"
+          />
+          <span>{{ settings.state.breakReminderEnabled ? 'On' : 'Off' }}</span>
+        </label>
+      </div>
+
+      <template v-if="settings.state.breakReminderEnabled">
+        <div class="rest-controls">
+          <label class="rest-field">
+            <span>Repeat every</span>
+            <span class="rest-input-group">
+              <input
+                v-model.number="restMinutesInput"
+                type="number"
+                min="1"
+                max="1440"
+                step="1"
+                @change="applyRestInterval"
+              />
+              <span>min</span>
+            </span>
+          </label>
+          <label class="rest-field">
+            <span>Next rest at</span>
+            <input
+              v-model="nextRestInput"
+              type="datetime-local"
+              class="rest-date-input"
+              @change="applyNextRest"
+            />
+          </label>
+        </div>
+        <div class="rest-live" role="timer" aria-label="Next rest countdown">
+          <span>Next rest in</span>
+          <strong>{{ restCountdown }}</strong>
+        </div>
+        <p v-if="restError" class="timer-error" role="alert">{{ restError }}</p>
+      </template>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { TIMER_PRESETS, useTimerStore } from '@/stores/timer';
+import { useSettingsStore } from '@/stores/settings';
 
 defineProps<{
   accent: string;
 }>();
 
 const timerStore = useTimerStore();
+const settings = useSettingsStore();
 const customMinutesInput = ref('');
 const customError = ref('');
+const restSectionRef = ref<HTMLElement | null>(null);
+const restMinutesInput = ref<number | string>(settings.state.breakReminderMinutes);
+const nextRestInput = ref(formatDateTimeLocal(settings.state.breakReminderNextAt));
+const restError = ref('');
+const restNow = ref(Date.now());
+let restTimer: ReturnType<typeof setInterval> | null = null;
+
+const restCountdown = computed(() => {
+  const nextAt = settings.state.breakReminderNextAt;
+  if (!nextAt) return '00:00';
+  const totalSeconds = Math.ceil(Math.max(0, nextAt - restNow.value) / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
+});
+
+function formatDateTimeLocal(timestamp: number | null): string {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function setRestEnabled(event: Event) {
+  settings.setBreakReminderEnabled((event.currentTarget as HTMLInputElement).checked);
+  nextRestInput.value = formatDateTimeLocal(settings.state.breakReminderNextAt);
+}
+
+function applyRestInterval() {
+  const minutes = Number(restMinutesInput.value);
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+    restError.value = 'Enter a whole number between 1 and 1440 minutes.';
+    return;
+  }
+  restError.value = '';
+  settings.setBreakReminderMinutes(minutes);
+  nextRestInput.value = formatDateTimeLocal(settings.state.breakReminderNextAt);
+  restNow.value = Date.now();
+}
+
+function applyNextRest() {
+  if (!nextRestInput.value) {
+    restError.value = 'Choose a next rest time.';
+    return;
+  }
+  const timestamp = new Date(nextRestInput.value).getTime();
+  if (!Number.isFinite(timestamp)) {
+    restError.value = 'Choose a valid next rest time.';
+    return;
+  }
+  restError.value = '';
+  settings.scheduleBreakReminder(timestamp);
+  restNow.value = Date.now();
+}
+
+async function focusRest() {
+  await nextTick();
+  restSectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  restSectionRef.value?.querySelector<HTMLInputElement>('input')?.focus();
+}
+
+defineExpose({ focusRest });
 
 function selectPreset(mins: (typeof TIMER_PRESETS)[number]) {
   customError.value = '';
@@ -114,13 +229,34 @@ function applyCustomDuration() {
   timerStore.setDurationMinutes(parsed);
   customMinutesInput.value = '';
 }
+
+onMounted(() => {
+  restTimer = setInterval(() => {
+    restNow.value = Date.now();
+  }, 1000);
+});
+
+onUnmounted(() => {
+  if (restTimer) clearInterval(restTimer);
+});
 </script>
 
 <style scoped>
 .timer-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+}
+
+.timer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rest-section {
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .timer-header {
@@ -263,5 +399,93 @@ function applyCustomDuration() {
 .timer-note {
   font-size: 14px;
   opacity: 0.92;
+}
+
+.rest-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rest-toggle {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.rest-toggle input {
+  width: 18px;
+  height: 18px;
+}
+
+.rest-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+  gap: 8px;
+}
+
+.rest-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.rest-input-group {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 22px;
+  padding: 0 10px 0 12px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.rest-input-group input,
+.rest-date-input {
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.rest-input-group input {
+  width: 64px;
+  background: transparent;
+}
+
+.rest-live {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 22px;
+  padding: 0 14px;
+  background: rgba(183, 244, 208, 0.1);
+  color: #b7f4d0;
+  font-size: 14px;
+}
+
+.rest-live strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+  .rest-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .timer-body {
+    gap: 12px;
+  }
 }
 </style>
